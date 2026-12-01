@@ -1,0 +1,30 @@
+name: Pull request checks
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Tests and privacy scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the proposed merge
+        id: source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run unit tests
+        run: node --test tests/*.test.cjs
+
+      - name: Scan files and Git history
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
+        run: python3 scripts/check_publication.py
