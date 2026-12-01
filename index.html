@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oura Ring data in Google Sheets | Ring Data Sync</title>
+  <style>
+    body { font: 1.05rem/1.65 system-ui, sans-serif; color: #172528; background: #f8faf8; max-width: 46rem; margin: auto; padding: 2rem 1.25rem 4rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid #bdcbc6; padding-bottom: 1rem; }
+    a { color: #19594e; text-underline-offset: .2em; }
+    h1, h2 { line-height: 1.2; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); margin-top: 2rem; }
+    h2 { font-size: 1.35rem; margin-top: 1.75rem; }
+    .project-name { font-weight: 650; color: #19594e; margin: 2rem 0 0; }
+    .project-name + h1 { margin-top: .35rem; }
+    .lead { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+  <nav aria-label="Project pages">
+    <a href="index.html">Project</a>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="terms.html">Terms of Service</a>
+  </nav>
+  <main>
+    <p class="project-name">Ring Data Sync</p>
+    <h1>Oura Ring data in Google Sheets</h1>
+    <p class="lead">Devices change, apps come and go, and export options can disappear. Keep your history in a spreadsheet you control, so it stays useful when you switch devices.</p>
+    <p>I like spreadsheets because I can see the daily records behind a chart, change the view, and compare years. I started with Oura Ring so I can add other sources over time.</p>
+
+    <h2>Explore the demo</h2>
+    <p>The demo uses synthetic data from the official Oura API Sandbox. Two weeks across New Year populate the daily log, the dashboard and the weekly, monthly, quarterly and yearly views. Run the import twice to see how dates are updated without adding duplicate rows.</p>
+
+    <h2>Sync your own data</h2>
+    <p>Register a personal OAuth client and authorize Apps Script to read your daily sleep, activity and readiness metrics. The script updates your private Google Sheet, where you can explore trends and compare periods. The scheduled job revisits recent dates to pick up late changes.</p>
+    <p>For an initial archive, you can request a copy of your history through Oura Membership Hub. Importing that archive into the template is planned. The current script can fetch a selected date range through the official API.</p>
+
+    <h2>How your data is handled</h2>
+    <p>This independent project uses Oura’s documented API and consent screen. The maintainer receives no personal metrics or tokens. The spreadsheet stays under your Google account, and the public demo uses synthetic records.</p>
+    <p><a href="privacy.html">Read the Privacy Policy</a> and <a href="terms.html">Terms of Service</a>.</p>
+    <p>Project contact · <a href="mailto:kseniya.baranava@gmail.com">kseniya.baranava@gmail.com</a></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,38 @@
+Регистрация клиента Oura для Ring Data Sync
+
+Display Name
+Ring Data Sync
+
+Description
+Imports my authorized sleep, activity and readiness metrics into my private Google Sheet for personal tracking and visualization.
+
+Contact Email
+kseniya.baranava@gmail.com
+
+Website / Privacy Policy / Terms of Service
+Вставить опубликованные URL страниц index.html, privacy.html и terms.html из одного сайта GitHub Pages.
+
+Redirect URIs
+Вставить точный адрес, который покажет OAuth2.getRedirectUri() в Apps Script личной копии таблицы.
+Формат: https://script.google.com/macros/d/<SCRIPT_ID>/usercallback
+
+Scopes
+Daily для запланированного набора метрик. Проверить требуемые разрешения каждого эндпойнта при пробной авторизации.
+
+Перед публикацией
+Добавить на главную ссылку на готовый шаблон и руководство. Сверить текст с реализацией: разрешения, набор полей, содержимое журнала, хранение токенов, отключение и удаление. Проверить доступность страниц без входа, затем проверить, принимает ли их Oura.
+
+
+Скриншоты для инструкции после пробной регистрации
+1. Oura → New Application: поля Website, Privacy Policy и Terms of Service с опубликованными ссылками.
+2. Поле Redirect URIs и выбранный scope Daily. Показать пример адреса с нейтральным SCRIPT_ID.
+3. Экран согласия Oura: название приложения и запрошенный доступ Daily.
+4. Google Sheets → Sync Runs: успешный запуск и дашборд из отдельной демо-таблицы с данными Sandbox.
+
+Для публикации использовать копии кадров. Удалить из них личные данные, значения Client Secret и токенов, OAuth-код, параметры state и идентификаторы приватных таблиц и скриптов. Скриншот личного Sync Runs заменить демо-кадром.
+
+Источники
+https://cloud.ouraring.com/legal/api-agreement
+https://cloud.ouraring.com/docs/authentication
+https://github.com/googleworkspace/apps-script-oauth2#redirect-uri
+https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site
