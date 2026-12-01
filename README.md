@@ -52,6 +52,8 @@ You can request a copy of your personal data from **Membership Hub → Export da
 
 ## What the workbook shows
 
+- **Daily balance** plots Sleep, Activity and Readiness scores over the latest 14 calendar days, with the cycle day beside each date when available. Each score is compared with its own median over the previous 28 calendar days. Differences below 5 points map to zero, 5 to under 10 points to ±1, and 10 or more to ±2. A score needs 14 previous observations. Gaps indicate missing data or insufficient history. These bands describe changes from personal history.
+
 - **Cycle inputs** accepts optional cycle start dates. The day view counts the start date as day 1 and stays blank before the first entry. The quarter and year views average completed cycle lengths, using the last day before the next start to assign each cycle to one period. Repeated start dates count once. Demo starts are fictional.
 - **Daily** has one row per date. Sleep duration comes from the longest main sleep session. Average and lowest heart rate, HRV, deep sleep minutes and local bedtime and wake time come from that same session. Scores, steps and total calories burned come from daily summaries.
 - **Weekly**, **Monthly**, **Quarterly**, and **Yearly** show means, coverage counts, and the first and last observed date per period. Weeks start on Monday. The yearly tab compares all available years. Missing values are excluded from means, and recorded zeros are included.
