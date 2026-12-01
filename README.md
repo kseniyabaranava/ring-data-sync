@@ -16,7 +16,7 @@ The demo pulls synthetic sleep, steps, and readiness data from the official Oura
 
 - **Google Sheets** · Ran **Wellness Sync → Run demo** twice. Both runs logged `OK` and received 14 days. After the second import, `Daily` still had 14 unique dates, and `Yearly` showed 2023 and 2024.
 - **GitHub Actions** · Four tests and the publication privacy scan passed. [View the verified CI run](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46684860385).
-- **Personal sync** · OAuth setup is documented below. Live authorization and scheduled execution for this version are pending verification.
+- **Personal sync** · OAuth setup is documented below. A clean installation completed Oura authorization and a manual personal import. Scheduled execution still needs verification.
 
 ## Try it in Google Sheets
 
@@ -24,21 +24,13 @@ The demo pulls synthetic sleep, steps, and readiness data from the official Oura
 2. Copy `Code.gs` and `Metrics.gs` from [apps-script](apps-script/) into separate script files. Enable **Show appsscript.json manifest file** in Project Settings and paste in the supplied manifest.
 3. Save, reload the spreadsheet and choose **Wellness Sync → Run demo**. Approve the Google permissions if prompted.
 
-The demo reads synthetic data from Oura Sandbox, covering the latest 366 days on a fresh installation. Later runs retain existing history and refresh through today in the spreadsheet time zone. The dashboard and five data tabs are created on the first run. Run the demo twice and check that each date appears only once. The yearly view shows one row for each calendar year represented in the data.
+The demo reads synthetic data from Oura Sandbox, covering the latest 366 days on a fresh installation. Later runs retain existing history and refresh through today in the spreadsheet time zone. The source sheets, period reports and chart pages are created on the first successful run. Run the demo twice and check that each date appears only once. The yearly view shows one row for each calendar year represented in the data.
 
 For the planned alert settings, test email and failure/recovery behavior, see [Sync alerts](docs/wiki.md#sync-alerts-planned).
 
 ## Personal sync
 
-Use a fresh spreadsheet. Install the same files and add the [OAuth2 for Apps Script library](https://github.com/googleworkspace/apps-script-oauth2#setup) under the identifier `OAuth2`. Choose a numbered library version.
-
-1. Choose **Wellness Sync → Connect personal account** to display the exact OAuth redirect URI.
-2. In [Oura's application portal](https://cloud.ouraring.com/oauth/applications), register a client for your own account. Use the registration notes in [oura-registration.txt](oura-registration.txt) and request the **Daily**, **Stress** and **Heartrate** scopes.
-3. In Apps Script **Project Settings → Script properties**, add `OURA_CLIENT_ID` and `OURA_CLIENT_SECRET`.
-4. Choose **Connect personal account** again and approve access in Oura. Then run **Sync the last four days**. Check **Sync Runs** and confirm the dates and metrics before enabling automatic updates.
-5. Choose **Enable 30-minute personal sync**. Google Apps Script refreshes the latest four days while the spreadsheet is closed. Use **Import a date range** to import historical data in ranges of up to 31 days.
-
-Keep the spreadsheet and script private. Credentials belong in the Apps Script configuration and never in repository files or cells. To stop syncing, choose **Disconnect locally** and revoke the application's access in Oura. Imported rows remain in your Google Sheet until you delete them.
+Follow the [owner setup guide](docs/setup.md) for the manual steps, Google and Oura permission prompts, and first import. The initial import checks history back to November 2015 and continues in resumable windows. See the [release checklist](docs/release-checklist.md) for verification status and acceptance criteria.
 
 ### Optional webhook updates
 
@@ -52,10 +44,13 @@ You can request a copy of your personal data from **Membership Hub → Export da
 
 ## What the workbook shows
 
+- **Daily balance** plots Sleep, Activity and Readiness scores over the latest 14 calendar days, with the cycle day beside each date when available. Each score is compared with its own median over the previous 28 calendar days. Differences below 5 points map to zero, 5 to under 10 points to ±1, and 10 or more to ±2. A score needs 14 previous observations. Gaps indicate missing data or insufficient history. These bands describe changes from personal history.
+
 - **Cycle inputs** accepts optional cycle start dates. The day view counts the start date as day 1 and stays blank before the first entry. The quarter and year views average completed cycle lengths, using the last day before the next start to assign each cycle to one period. Repeated start dates count once. Demo starts are fictional.
 - **Daily** has one row per date. Sleep duration comes from the longest main sleep session. Average and lowest heart rate, HRV, deep sleep minutes and local bedtime and wake time come from that same session. Scores, steps and total calories burned come from daily summaries.
 - **Weekly**, **Monthly**, **Quarterly**, and **Yearly** show means, coverage counts, and the first and last observed date per period. Weeks start on Monday. The yearly tab compares all available years. Missing values are excluded from means, and recorded zeros are included.
-- **Dashboard** shows the most recent 28 observed dates. **Sync Runs** records the source, date range and result. Tokens and raw API payloads are excluded from the log.
+- **Raw Data from Oura** holds the imported daily metrics. **Example data** contains the fixed fictional 2022–2026 fixture and its fictional cycle dates. During the initial personal history import, the five reports and charts use the example. When the history scan completes with personal rows, they switch together to Oura and use the owner’s cycle entries. **Start here** identifies the active source.
+- **Day view** includes the latest 31 calendar days. **Daily charts per year** and **Weekly charts per year** show sleep, activity and readiness relative to each metric’s prior 28 days. Each score needs 14 recorded prior days. Missing values create gaps. **Sync Runs** records the source, date range and result. Tokens and raw API payloads are excluded from the log.
 
 Each run merges rows by date before rebuilding the summaries. A late value updates its date. If an endpoint fails, the script records the error before changing the daily data. Rerunning the same date range can repair an interrupted spreadsheet write.
 
@@ -72,6 +67,10 @@ Each run merges rows by date before rebuilding the summaries. A late value updat
 [^oura-use]: [Oura API and MCP Agreement, §§ 4(a)(vi)–(viii) and 5(j)–(k)](https://cloud.ouraring.com/legal/api-agreement) covers downstream use, disclosure, and privacy settings.
 [^oura-ai]: [Oura API and MCP Agreement, §§ 4(d) and 6(g)](https://cloud.ouraring.com/legal/api-agreement) covers API data as model input and the prohibition on AI training with user data.
 [^oura-brand]: [Oura API and MCP Agreement, §§ 4(f) and 6(e)](https://cloud.ouraring.com/legal/api-agreement) covers endorsement and branding.
+
+## Where this fits
+
+Ring Data Sync is the Oura component of my private life and health tracker. The broader workbook brings together activity and sleep, weight, blood pressure, calories, lab results and visits, alongside selected messages I sent and audio transcripts. The goal is to spend less time collecting and organizing information before a monthly review. I can choose a small, relevant subset for a monthly ChatGPT review. This public repository implements the Oura component. Its demo and public evidence use fictional records.
 
 ## Project history
 
