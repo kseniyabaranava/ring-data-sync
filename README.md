@@ -8,6 +8,8 @@ I like spreadsheets because I can see the daily records behind a chart, change t
 
 A personal Google Sheets dashboard for sleep, activity and readiness. Apps Script imports daily Oura metrics into your spreadsheet and creates weekly, monthly, quarterly and multi-year summaries. Each summary includes the number of days that contributed to each metric.
 
+[Project wiki](docs/wiki.md) · [Project website](https://kseniyabaranava.github.io/ring-data-sync/)
+
 ## Demo & verification
 
 The demo pulls synthetic sleep, steps, and readiness data from the official Oura Sandbox. [Run it in your own Google Sheet](#try-it-in-google-sheets) without an Oura account or Oura keys.
