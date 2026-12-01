@@ -12,14 +12,14 @@ const plain = value => JSON.parse(JSON.stringify(value));
 test('normalizes sleep, preserves zero steps, and does not use naps as main sleep', () => {
   const sources = {
     sleep: [
-      {day: '2024-01-01', type: 'long_sleep', total_sleep_duration: 25200},
+      {day: '2024-01-01', type: 'long_sleep', total_sleep_duration: 25200, average_heart_rate: 52, lowest_heart_rate: 45, average_hrv: 71, deep_sleep_duration: 4200, bedtime_start: '2023-12-31T23:15:00+02:00', bedtime_end: '2024-01-01T06:45:00+02:00'},
       {day: '2024-01-01', type: 'late_nap', total_sleep_duration: 28800},
     ],
     daily_sleep: [{day: '2024-01-01', score: 80}],
-    daily_activity: [{day: '2024-01-01', steps: 0, score: 60}],
-    daily_readiness: [],
+    daily_activity: [{day: '2024-01-01', steps: 0, score: 60, active_calories: 0, total_calories: 1800}],
+    heartrate: [48, 69, 90].map(bpm => ({day:'2024-01-01', bpm, source:'awake'})).concat([{day:'2024-01-01', bpm:35, source:'sleep'}]), daily_readiness: [], daily_stress: [{day:'2024-01-01', stress_high:1800, recovery_high:0}],
   };
-  assert.deepEqual(plain(sandbox.normalizeOura_(sources)), [['2024-01-01', 7, 80, 0, 60, '']]);
+  assert.deepEqual(plain(sandbox.normalizeOura_(sources)), [['2024-01-01', 7, 80, 0, 60, '', 52, 45, 71, 70, '23:15', '06:45', 30, 0, 48, 69, 90, 1800]]);
 });
 
 test('reruns remain unique; late values update only the affected day', () => {
@@ -42,11 +42,17 @@ test('period boundaries and metric coverage are calculated independently', () =>
   assert.deepEqual(monthly.map(row => row[0]), ['2024-04', '2024-01', '2023-12']);
   assert.deepEqual(quarterly.map(row => row[0]), ['2024-Q2', '2024-Q1', '2023-Q4']);
   assert.deepEqual(yearly.map(row => row[0]), ['2024', '2023']);
-  assert.deepEqual(yearly[1], ['2023', 6, 80, 0, '', '', 2, 2, 1, 1, 0, 0, '2023-12-30', '2023-12-31']);
+  assert.deepEqual(yearly[1], ['2023', 6, 80, 0, '', '', 2, 2, 1, 1, 0, 0, '2023-12-30', '2023-12-31', ...Array(10).fill('')]);
 });
 
 test('date validation rejects calendar rollover and accepts leap days', () => {
   assert.equal(sandbox.validDay_('2024-02-29'), true);
   assert.equal(sandbox.validDay_('2023-02-29'), false);
   assert.equal(sandbox.shiftDay_('2023-12-31', 1), '2024-01-01');
+});
+
+test('period HR averages the daily minimum, mean and maximum independently', () => {
+  const values = [[50, 70, 90], [60, 85, 100], ['', '', '']];
+  const rows = values.map((hr, i) => ['2024-01-0' + (i+1), ...Array(13).fill(''), ...hr, '']);
+  for (const periods of sandbox.summarize_(rows)) assert.deepEqual(plain(periods[0].slice(-3)), [55, 77.5, 95]);
 });

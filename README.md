@@ -6,7 +6,7 @@ Devices change, apps come and go, and export options can disappear. Keep your hi
 
 I like spreadsheets because I can see the daily records behind a chart, change the view, and compare years. I started with Oura Ring and built the date-based summaries so I can add other sources over time.
 
-A personal Google Sheets dashboard for sleep, activity and readiness. Apps Script imports daily Oura metrics into your spreadsheet and creates weekly, monthly, quarterly and multi-year summaries. Each summary includes the number of days that contributed to each metric.
+A personal Google Sheets dashboard for sleep, activity, readiness, heart rate, stress and recovery. Apps Script imports daily Oura metrics into your spreadsheet and creates weekly, monthly, quarterly and multi-year summaries. Period averages use the days with a recorded value for each metric.
 
 [Project wiki](docs/wiki.md) · [Project website](https://kseniyabaranava.github.io/ring-data-sync/)
 
@@ -21,22 +21,28 @@ The demo pulls synthetic sleep, steps, and readiness data from the official Oura
 ## Try it in Google Sheets
 
 1. Create a blank Google Sheet and open **Extensions → Apps Script**.
-2. Copy the files in [apps-script](apps-script/) into that project. Create separate script files for `Code.gs` and `Metrics.gs`. Enable **Show appsscript.json manifest file** in Project Settings and paste in the supplied manifest.
+2. Copy `Code.gs` and `Metrics.gs` from [apps-script](apps-script/) into separate script files. Enable **Show appsscript.json manifest file** in Project Settings and paste in the supplied manifest.
 3. Save, reload the spreadsheet and choose **Wellness Sync → Run demo**. Approve the Google permissions if prompted.
 
-The demo reads synthetic data from Oura Sandbox, spanning December 2023 and January 2024. The dashboard and five data tabs are created on the first run. Try the same import twice and verify that the daily dates are unique and the yearly view has two rows. A demo-ready copyable spreadsheet will replace the manual installation steps once it has been tested.
+The demo reads synthetic data from Oura Sandbox, covering the latest 366 days on a fresh installation. Later runs retain existing history and refresh through today in the spreadsheet time zone. The dashboard and five data tabs are created on the first run. Run the demo twice and check that each date appears only once. The yearly view shows one row for each calendar year represented in the data.
+
+For the planned alert settings, test email and failure/recovery behavior, see [Sync alerts](docs/wiki.md#sync-alerts-planned).
 
 ## Personal sync
 
 Use a fresh spreadsheet. Install the same files and add the [OAuth2 for Apps Script library](https://github.com/googleworkspace/apps-script-oauth2#setup) under the identifier `OAuth2`. Choose a numbered library version.
 
 1. Choose **Wellness Sync → Connect personal account** to display the exact OAuth redirect URI.
-2. In [Oura's application portal](https://cloud.ouraring.com/oauth/applications), register a client for your own account. Use the registration notes in [oura-registration.txt](oura-registration.txt) and request the **Daily** scope.
+2. In [Oura's application portal](https://cloud.ouraring.com/oauth/applications), register a client for your own account. Use the registration notes in [oura-registration.txt](oura-registration.txt) and request the **Daily**, **Stress** and **Heartrate** scopes.
 3. In Apps Script **Project Settings → Script properties**, add `OURA_CLIENT_ID` and `OURA_CLIENT_SECRET`.
-4. Choose **Connect personal account** again and approve access in Oura. Then run **Sync the last four days**. Check **Sync Runs** and confirm the dates and metrics before enabling the daily schedule.
-5. Choose **Enable daily sync**. Use **Import a date range** to import historical data in ranges of up to 31 days.
+4. Choose **Connect personal account** again and approve access in Oura. Then run **Sync the last four days**. Check **Sync Runs** and confirm the dates and metrics before enabling automatic updates.
+5. Choose **Enable 30-minute personal sync**. Google Apps Script refreshes the latest four days while the spreadsheet is closed. Use **Import a date range** to import historical data in ranges of up to 31 days.
 
 Keep the spreadsheet and script private. Credentials belong in the Apps Script configuration and never in repository files or cells. To stop syncing, choose **Disconnect locally** and revoke the application's access in Oura. Imported rows remain in your Google Sheet until you delete them.
+
+### Optional webhook updates
+
+The standard setup runs entirely in Apps Script. For updates shortly after Oura reports a change, you can separately deploy a public HTTPS receiver, verify Oura’s signatures, store pending events in a durable queue and register and renew the Oura subscriptions. Apps Script checks that queue every five minutes. The included Python receiver has been tested locally; live delivery is pending verification. [Webhook setup and hosting options](docs/webhooks.md)
 
 ## Start with your full history
 
@@ -46,7 +52,8 @@ You can request a copy of your personal data from **Membership Hub → Export da
 
 ## What the workbook shows
 
-- **Daily** has one row per date. Sleep duration comes from the longest main sleep session. Scores and steps come from daily summaries.
+- **Cycle inputs** accepts optional cycle start dates. The day view counts the start date as day 1 and stays blank before the first entry. The quarter and year views average completed cycle lengths, using the last day before the next start to assign each cycle to one period. Repeated start dates count once. Demo starts are fictional.
+- **Daily** has one row per date. Sleep duration comes from the longest main sleep session. Average and lowest heart rate, HRV, deep sleep minutes and local bedtime and wake time come from that same session. Scores, steps and total calories burned come from daily summaries.
 - **Weekly**, **Monthly**, **Quarterly**, and **Yearly** show means, coverage counts, and the first and last observed date per period. Weeks start on Monday. The yearly tab compares all available years. Missing values are excluded from means, and recorded zeros are included.
 - **Dashboard** shows the most recent 28 observed dates. **Sync Runs** records the source, date range and result. Tokens and raw API payloads are excluded from the log.
 
@@ -55,7 +62,7 @@ Each run merges rows by date before rebuilding the summaries. A late value updat
 ## How Oura’s rules shaped the project
 
 - **Use documented interfaces.** The script calls the official Oura API and Sandbox. The planned history import starts with a file you request through Membership Hub. The project does not scrape account pages or reverse-engineer private endpoints.[^oura-access]
-- **Ask for the access the dashboard needs.** Personal sync uses Oura’s consent screen and requests the `daily` scope. The spreadsheet stores selected metrics for the dashboard. The privacy policy explains where they go and how to disconnect and remove them.[^oura-consent]
+- **Ask for the access the dashboard needs.** Personal sync uses Oura’s consent screen and requests the `daily`, `stress` and `heartrate` scopes. The spreadsheet stores selected metrics for the dashboard. The privacy policy explains where they go and how to disconnect and remove them.[^oura-consent]
 - **Keep personal records in the owner's installation.** The script writes to your Google Sheet and does not send records to the maintainer. The project does not sell them or use them for advertising. Public demos, tests, and screenshots use synthetic data.[^oura-use]
 - **Keep live API data out of AI workflows.** Apps Script calculates summaries and Google Sheets draws the charts. Any Codex-assisted setup or troubleshooting uses code, configuration instructions, and synthetic samples. Real API responses and live spreadsheet rows stay out of prompts and model inputs.[^oura-ai]
 - **Identify the source clearly.** Ring Data Sync is the OAuth application name. The documentation identifies Oura Ring as a data source and the project as independent.[^oura-brand]
@@ -79,3 +86,5 @@ Run `node --test tests/*.test.cjs` to check dated upserts, missing values, zeros
 Before publishing, run `python3 scripts/check_publication.py`. The [prepublication review skill](.agents/skills/prepublication-review/SKILL.md) covers the Git scan, network destinations, Google permissions, and public screenshots. The script is designed for a bound spreadsheet and requests access to that spreadsheet. Enable the repository’s pre-push check in a new clone with `git config core.hooksPath .githooks`.
 
 GitHub Pages can publish [the project page](index.html), [privacy policy](privacy.html), and [terms](terms.html) from the root of `main`. Verify the deployed links before registering with Oura. The Pages site hosts documentation only.
+
+The daily Recovery and daytime heart rate block shows minimum, arithmetic mean and maximum across waking heart-rate samples, including workouts, grouped by the spreadsheet time zone. Missing readings stay blank.

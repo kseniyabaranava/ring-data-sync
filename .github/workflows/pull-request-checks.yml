@@ -23,7 +23,9 @@ jobs:
           persist-credentials: false
 
       - name: Run unit tests
-        run: node --test tests/*.test.cjs
+        run: |
+          node --test tests/*.test.cjs
+          python3 -B -m unittest discover -s tests
 
       - name: Scan files and Git history
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}

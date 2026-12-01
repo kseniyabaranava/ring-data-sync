@@ -32,7 +32,7 @@
     <p>The demo uses synthetic data from the official Oura API Sandbox. Two weeks across New Year populate the daily log, the dashboard and the weekly, monthly, quarterly and yearly views. Run the import twice to see how dates are updated without adding duplicate rows.</p>
 
     <h2>Sync your own data</h2>
-    <p>Register a personal OAuth client and authorize Apps Script to read your daily sleep, activity and readiness metrics. The script updates your private Google Sheet, where you can explore trends and compare periods. The scheduled job revisits recent dates to pick up late changes.</p>
+    <p>Register a personal OAuth client and authorize Apps Script to read your daily sleep, activity and readiness metrics. The script updates your private Google Sheet, where you can explore trends and compare periods. Once enabled, an Apps Script trigger checks the latest four days every 30 minutes, even while the spreadsheet is closed.</p>
     <p>For an initial archive, you can request a copy of your history through Oura Membership Hub. Importing that archive into the template is planned. The current script can fetch a selected date range through the official API.</p>
 
     <h2>How your data is handled</h2>
