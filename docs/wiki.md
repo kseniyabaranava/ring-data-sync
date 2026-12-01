@@ -4,22 +4,19 @@ Ring Data Sync brings daily sleep, activity, and readiness metrics into a Google
 
 [Run the demo](../README.md#try-it-in-google-sheets) · [Personal setup](../README.md#personal-sync) · [Project website](https://kseniyabaranava.github.io/ring-data-sync/)
 
-## From Oura to the dashboard
+## From setup to reports
 
-```mermaid
-flowchart LR
-    A["Oura Sandbox or personal Oura API"] --> B["Google Apps Script"]
-    B --> C["Daily · one row per date"]
-    C --> D["Dashboard and period summaries"]
-    B --> E["Sync Runs"]
-```
+Follow the [owner setup guide](setup.md) for the manual steps and the Google and Oura permission prompts. The first personal import scans backward through November 2015, saves its progress and continues through gaps. Check **Sync Runs** for each processed range.
 
 | View | What it shows |
 | --- | --- |
-| **Dashboard** | Recent trends for sleep, steps, and readiness |
-| **Daily** | One row per date with sleep, activity, and readiness metrics |
-| **Weekly · Monthly · Quarterly · Yearly** | Averages and coverage for each period, with one row per year in `Yearly` |
-| **Sync Runs** | The date range and result of each import |
+| **Start here** | Active report source and report checks |
+| **Raw Data from Oura** | Imported daily metrics, with one row per date |
+| **Example data** | Fictional daily metrics and cycle dates for 2022–2026 |
+| **Day, Week, Month, Quarter and Year views** | Period reports built from the active source |
+| **Daily and weekly charts per year** | Sleep, activity and readiness relative to prior observations. The daily report also shows the latest 31 days. |
+
+During the first personal import the reports use the fictional example. After the history scan completes, the script rebuilds them from the imported rows and checks report keys and chart counts.
 
 ## Sync alerts (planned)
 
@@ -27,7 +24,7 @@ The current template records import results in **Sync Runs**. The following cont
 
 ### Set up alerts in a personal copy
 
-1. On **Dashboard**, find **Sync alerts** next to the last successful sync time. Enter one recipient in **Alert email** and select **Email alerts**.
+1. On **Start here**, find **Sync alerts** next to the last successful sync time. Enter one recipient in **Alert email** and select **Email alerts**.
 2. Choose **Wellness Sync → Send test email**. On the first use, approve the Apps Script permission to send email. Confirm delivery in the recipient's inbox.
 3. Enable daily sync to receive missed-run alerts. Clear **Email alerts** at any time to stop mail while keeping the on-sheet status and log.
 
@@ -35,7 +32,7 @@ The Sandbox demo shows the controls with an empty recipient and email disabled.
 
 ### What the owner sees
 
-| Event | Dashboard | Email |
+| Event | Start here | Email |
 | --- | --- | --- |
 | Test requested | Keep the current sync status | One test message confirming the delivery path |
 | Import fails or a scheduled run misses its grace period | Show what failed, the last successful sync and a link to Sync Runs | One attention message per incident, with a short error code and a concrete next step |
@@ -55,7 +52,7 @@ Choose **Enable 30-minute personal sync** after your first successful personal i
 
 When the owner opens the spreadsheet during the day or after midnight, it should already contain the latest data Oura has made available. A verified webhook for sleep, daily sleep, activity, readiness or stress should queue a refresh of the affected local date. Apply corrections to that date even after midnight. Repeated notifications must leave one row per date.
 
-Fetch daytime heart rate separately because Oura does not list a heart-rate webhook. Keep a scheduled reconciliation to pick up missed changes and new heart-rate samples. Show the last successful refresh time and the date the readings cover on the Dashboard. A new day stays empty until readings arrive. Sandbox refreshes remain scheduled.
+Fetch daytime heart rate separately because Oura does not list a heart-rate webhook. Keep a scheduled reconciliation to pick up missed changes and new heart-rate samples. Show the last successful refresh time and the date the readings cover on Start here. A new day stays empty until readings arrive. Sandbox refreshes remain scheduled.
 
 ### Daily Sandbox refresh
 
@@ -73,7 +70,7 @@ The latest import completed and the written rows were verified. Open Sync Runs f
 
 - **Sandbox demo** · Two Google Sheets runs each received 14 synthetic days. The repeat left 14 unique dates and two yearly rows.
 - **Pull request checks** · GitHub Actions runs tests and the publication scan. [See a successful run](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46686674656).
-- **Personal sync** · Setup is documented. Live OAuth and scheduled execution for this version still need end-to-end verification.
+- **Personal sync** · An earlier private clean install completed OAuth and two manual imports without duplicates. The updated clean install, full switch to personal history, unattended 30-minute refresh and email delivery are open. See the [release checklist](release-checklist.md) and [PR #26](https://github.com/kseniyabaranava/ring-data-sync/pull/26).
 
 ## Data handling
 
