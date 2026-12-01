@@ -1,0 +1,71 @@
+# Oura Ring data in Google Sheets
+
+Ring Data Sync
+
+Devices change, apps come and go, and export options can disappear. Keep your history in a spreadsheet you control, so it stays useful when you switch devices.
+
+I like spreadsheets because I can see the daily records behind a chart, change the view, and compare years. I started with Oura Ring and built the date-based summaries so I can add other sources over time.
+
+A personal Google Sheets dashboard for sleep, activity and readiness. Apps Script imports daily Oura metrics into your spreadsheet and creates weekly, monthly, quarterly and multi-year summaries. Each summary includes the number of days that contributed to each metric.
+
+## Try it in Google Sheets
+
+1. Create a blank Google Sheet and open **Extensions → Apps Script**.
+2. Copy the files in [apps-script](apps-script/) into that project. Create separate script files for `Code.gs` and `Metrics.gs`. Enable **Show appsscript.json manifest file** in Project Settings and paste in the supplied manifest.
+3. Save, reload the spreadsheet and choose **Wellness Sync → Run demo**. Approve the Google permissions if prompted.
+
+The demo reads synthetic data from Oura Sandbox, spanning December 2023 and January 2024. The dashboard and five data tabs are created on the first run. Try the same import twice and verify that the daily dates are unique and the yearly view has two rows. A demo-ready copyable spreadsheet will replace the manual installation steps once it has been tested.
+
+## Personal sync
+
+Use a fresh spreadsheet. Install the same files and add the [OAuth2 for Apps Script library](https://github.com/googleworkspace/apps-script-oauth2#setup) under the identifier `OAuth2`. Choose a numbered library version.
+
+1. Choose **Wellness Sync → Connect personal account** to display the exact OAuth redirect URI.
+2. In [Oura's application portal](https://cloud.ouraring.com/oauth/applications), register a client for your own account. Use the registration notes in [oura-registration.txt](oura-registration.txt) and request the **Daily** scope.
+3. In Apps Script **Project Settings → Script properties**, add `OURA_CLIENT_ID` and `OURA_CLIENT_SECRET`.
+4. Choose **Connect personal account** again and approve access in Oura. Then run **Sync the last four days**. Check **Sync Runs** and confirm the dates and metrics before enabling the daily schedule.
+5. Choose **Enable daily sync**. Use **Import a date range** to import historical data in ranges of up to 31 days.
+
+Keep the spreadsheet and script private. Credentials belong in the Apps Script configuration and never in repository files or cells. To stop syncing, choose **Disconnect locally** and revoke the application's access in Oura. Imported rows remain in your Google Sheet until you delete them.
+
+## Start with your full history
+
+You can request a copy of your personal data from **Membership Hub → Export data → Request your data**. Oura says the export can take up to 10 days. You can request it without an active membership. [Oura export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
+
+**Planned workflow.** Import the archive once to populate the historical dashboard, then use OAuth to sync recent days and the date-range script to fill specific gaps. The archive importer is planned. The current script supports API imports of up to 31 days per run.
+
+## What the workbook shows
+
+- **Daily** has one row per date. Sleep duration comes from the longest main sleep session. Scores and steps come from daily summaries.
+- **Weekly**, **Monthly**, **Quarterly**, and **Yearly** show means, coverage counts, and the first and last observed date per period. Weeks start on Monday. The yearly tab compares all available years. Missing values are excluded from means, and recorded zeros are included.
+- **Dashboard** shows the most recent 28 observed dates. **Sync Runs** records the source, date range and result. Tokens and raw API payloads are excluded from the log.
+
+Each run merges rows by date before rebuilding the summaries. A late value updates its date. If an endpoint fails, the script records the error before changing the daily data. Rerunning the same date range can repair an interrupted spreadsheet write.
+
+## How Oura’s rules shaped the project
+
+- **Use documented interfaces.** The script calls the official Oura API and Sandbox. The planned history import starts with a file you request through Membership Hub. The project does not scrape account pages or reverse-engineer private endpoints.[^oura-access]
+- **Ask for the access the dashboard needs.** Personal sync uses Oura’s consent screen and requests the `daily` scope. The spreadsheet stores selected metrics for the dashboard. The privacy policy explains where they go and how to disconnect and remove them.[^oura-consent]
+- **Keep personal records in the owner's installation.** The script writes to your Google Sheet and does not send records to the maintainer. The project does not sell them or use them for advertising. Public demos, tests, and screenshots use synthetic data.[^oura-use]
+- **Keep live API data out of AI workflows.** Apps Script calculates summaries and Google Sheets draws the charts. Any Codex-assisted setup or troubleshooting uses code, configuration instructions, and synthetic samples. Real API responses and live spreadsheet rows stay out of prompts and model inputs.[^oura-ai]
+- **Identify the source clearly.** Ring Data Sync is the OAuth application name. The documentation identifies Oura Ring as a data source and the project as independent.[^oura-brand]
+
+[^oura-access]: [Oura API and MCP Agreement, §§ 4(a)(xi) and 8(c)](https://cloud.ouraring.com/legal/api-agreement). See also the [official export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
+[^oura-consent]: [Oura API and MCP Agreement, § 5(a)–(g)](https://cloud.ouraring.com/legal/api-agreement) covers consent, disclosure, revocation, and deletion.
+[^oura-use]: [Oura API and MCP Agreement, §§ 4(a)(vi)–(viii) and 5(j)–(k)](https://cloud.ouraring.com/legal/api-agreement) covers downstream use, disclosure, and privacy settings.
+[^oura-ai]: [Oura API and MCP Agreement, §§ 4(d) and 6(g)](https://cloud.ouraring.com/legal/api-agreement) covers API data as model input and the prohibition on AI training with user data.
+[^oura-brand]: [Oura API and MCP Agreement, §§ 4(f) and 6(e)](https://cloud.ouraring.com/legal/api-agreement) covers endorsement and branding.
+
+## Project history
+
+- **July 2026** · A private daily Oura export existed by July 2. A Google Sheets migration workbook was prepared later that month.
+- **November 2026** · Production timeouts led to smaller refresh windows, manual backfill and a sync log. A manual recovery run completed after a transient Google error.
+- **December 2026** · This standalone template was started with an official Sandbox demo and a separate personal OAuth path.
+
+## Tests and project pages
+
+Run `node --test tests/*.test.cjs` to check dated upserts, missing values, zeros, and calendar boundaries.
+
+Before publishing, run `python3 scripts/check_publication.py`. The [prepublication review skill](.agents/skills/prepublication-review/SKILL.md) covers the Git scan, network destinations, Google permissions, and public screenshots. The script is designed for a bound spreadsheet and requests access to that spreadsheet. Enable the repository’s pre-push check in a new clone with `git config core.hooksPath .githooks`.
+
+GitHub Pages can publish [the project page](index.html), [privacy policy](privacy.html), and [terms](terms.html) from the root of `main`. Verify the deployed links before registering with Oura. The Pages site hosts documentation only.
