@@ -13,7 +13,7 @@ CONTACT_FILES = {
     "index.html", "privacy.html", "terms.html", "oura-registration.txt",
     "scripts/check_publication.py",
 }
-REVIEWED_ASSETS = set()
+REVIEWED_ASSETS = {"docs/evidence/daily-balance-synthetic.svg"}
 PRIVATE_FILE = re.compile(
     r"(?i)(?:^|/)(?:\.env(?:\.[^/]+)?|\.clasp\.json|credentials?\.json|"
     r"(?:raw|private|exports?)(?:/|$))|\.(?:pem|p12|pfx|key)$"
