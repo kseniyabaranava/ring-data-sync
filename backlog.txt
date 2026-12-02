@@ -5,6 +5,3 @@ Maintain the public Sandbox demo and private personal OAuth sync. Provide daily,
 
 Oura Membership Hub archive import — planned
 Inspect the export fields and date formats. Normalize supported fields to the Daily schema. Merge overlapping archive and API data by date without duplicates, and preserve existing values when an update is incomplete. Keep the original archive in private storage.
-
-OMRON integration — deferred to a separate project
-Import one timestamped row per blood pressure measurement. Repeated imports should not duplicate records. Evaluate importing an OMRON Connect CSV from a private Google Drive folder with Apps Script. For optional iPhone automation, evaluate OMRON Connect, Apple Health, Health Auto Export, and Google Drive. Verify delivery without opening OMRON Connect and exports while the phone is locked.
