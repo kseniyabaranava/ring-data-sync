@@ -314,12 +314,14 @@ function sync_(mode, first, end, replaceRange, history) {
       properties.setProperty('DATA_MODE', mode);
       if (mode === 'personal' && properties.getProperty('PERSONAL_SCHEDULE') !== 'poll' && typeof rememberOuraObjects_ === 'function' && properties.getProperty('WEBHOOK_RECEIVER_URL')) rememberOuraObjects_(sheet, data);
       const raw = saveSourceRows_(sheet, incoming, replaceRange);
-            // In the default setup, reports use the sample until personal history reaches the cutoff.
-      const finalBatch = history && first === HISTORY_FLOOR;
-      const complete = finalBatch || (properties.getProperty('HISTORY_END') || '9999') <= HISTORY_FLOOR;
-      const source = mode === 'sandbox' || complete && raw.getLastRow() > 1 ? 'raw' : 'example';
-      if ((properties.getProperty('PENDING_CHART_SOURCE') || properties.getProperty('REPORT_SOURCE')) !== source || !history || finalBatch) {
+      const source = raw.getLastRow() > 1 ? 'raw' : 'example';
+      const currentSource = properties.getProperty('PENDING_CHART_SOURCE') || properties.getProperty('REPORT_SOURCE');
+      if (currentSource !== source || !history) {
         buildSourceReports_(sheet, raw, source);
+      } else if (incoming.length) {
+        // Coalesce history batches and rebuild from the latest raw rows in the chart worker.
+        properties.setProperty('PENDING_HISTORY_REPORTS', 'true');
+        queueChartBuild_(sheet, source);
       }
       log.appendRow([new Date(), history ? 'history' : mode, first, shiftDay_(end, -1), 'OK', incoming.length + ' days received']);
       SpreadsheetApp.flush();
@@ -412,8 +414,7 @@ function refreshSourceReports() {
     const ss = getSpreadsheet_();
     const props = PropertiesService.getScriptProperties();
     const raw = saveSourceRows_(ss, [], null);
-    const source=(props.getProperty('DATA_MODE') === 'sandbox' || (props.getProperty('HISTORY_END') || '9999') <= HISTORY_FLOOR)
-      && raw.getLastRow()>1 ? 'raw' : 'example';
+    const source = raw.getLastRow() > 1 ? 'raw' : 'example';
     const target=ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB);
     const data=ss.getSheetByName('Daily');
     const years=ss.getSheetByName('Year view');
@@ -443,6 +444,7 @@ function buildSourceReports_(ss, raw, source) {
   });
   updatePeriodViews_(ss, example ? 'example' : 'personal');
   queueChartBuild_(ss, source);
+  PropertiesService.getScriptProperties().deleteProperty('PENDING_HISTORY_REPORTS');
 }
 
 // Give chart creation its own Apps Script execution for large workbooks.
@@ -461,6 +463,10 @@ function finishSourceCharts() {
     const ss=getSpreadsheet_(), props=PropertiesService.getScriptProperties();
     const source=props.getProperty('PENDING_CHART_SOURCE');
     if (!source) return;
+    if (props.getProperty('PENDING_HISTORY_REPORTS')) {
+      buildSourceReports_(ss, ss.getSheetByName(RAW_TAB), source);
+      SpreadsheetApp.flush();
+    }
     const rows=readSourceRows_(ss.getSheetByName('Daily'));
         // Check that the calculation sheet matches the selected source before rebuilding charts.
     const expectedRows=readSourceRows_(ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB));
@@ -499,7 +505,7 @@ function finalizeReportPages_(ss,rows,source) {
   if(blank && !blank.getLastRow() && !blank.isSheetHidden())blank.hideSheet();
   const status = ss.getSheetByName('Start here') || ss.insertSheet('Start here',0);
   status.getRange('A1:B6').setValues([
-    ['Ring Data Sync',''],['Report source',example ? 'Fictional example · history import pending' : 'Raw Data from Oura'],
+    ['Ring Data Sync',''],['Report source',example ? 'Fictional example · no imported Oura rows yet' : 'Raw Data from Oura'],
     ['Dates in reports',rows.length],['Import progress','See Sync Runs for processed date ranges.'],
     ['Last report check',new Date()],['Checked','Source rows, five period reports and '+(2*numYears+1)+' charts']]);
   styleHeading_(status,1,2,false);
