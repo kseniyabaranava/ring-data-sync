@@ -16,12 +16,12 @@ For each linked GitHub file, open it and click **Raw**. Press **Ctrl+A** (Window
 
 ## 2. Try sample data (optional)
 
-In a separate demo spreadsheet, select **Wellness Sync → Run demo**. Review and approve Google access if you choose to proceed. Check **Sync Runs** for OK and inspect the reports. Run it twice to check that dates do not duplicate. For personal sync, create a separate spreadsheet and repeat step 1 without running the demo.
+In a separate demo spreadsheet, select **Wellness Sync → Run demo**. Review and approve Google access if you choose to proceed. Check **Sync Runs** for OK. Inspect the Sandbox responses in **Raw Data from Oura** and the fictional 2022–2026 data in **Example data**. The report tabs and charts use the fictional dataset. Run the demo twice and check that the daily report contains one row per date. For personal sync, create a separate spreadsheet and repeat step 1 without running the demo.
 
 ## 3. Connect Oura
 
 1. Select **Wellness Sync → Connect personal account**. Review Google's requested access to the bound spreadsheet, external requests, triggers, dialogs and email sending. Google may show an unverified-app notice for this private installation. Review the script and permissions before deciding whether to continue.
-2. Copy the redirect URI displayed by the script. Open [Oura API Applications](https://cloud.ouraring.com/oauth/applications) and register your own application. Use your contact and policy URLs. Preserve any other redirect addresses you still use. See [English registration notes in PR #43](https://github.com/kseniyabaranava/ring-data-sync/blob/docs/english-project-notes/oura-registration.txt).
+2. Copy the redirect URI displayed by the script. Open [Oura API Applications](https://cloud.ouraring.com/oauth/applications) and register your own application. Use your contact and policy URLs. Preserve any other redirect addresses you still use. See [Oura registration notes](../oura-registration.txt).
 3. Paste the exact redirect URI in Oura. Copy the Client ID and Client Secret.
 4. In Apps Script, open **Project Settings → Script properties**. Add OURA_CLIENT_ID and OURA_CLIENT_SECRET with your own values. Save.
 5. Return to Sheets, select **Connect personal account**, then **Authorize in Oura**. On Oura's consent screen, review and approve Daily, Measured heart rate and Daily stress insights if you want to continue. Google and Oura permissions are separate.
