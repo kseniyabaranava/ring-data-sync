@@ -2,16 +2,16 @@
 
 Critical gates protect private data and the integrity of the main sync. High gates cover core usability and recovery. Medium checks cover secondary reporting and maintainability. Low checks cover optional polish. Record any waiver with its owner, impact and follow-up. Future features have their own acceptance criteria.
 
-| ID | Priority | Requirement | Automated evidence | Release acceptance |
+| ID | Priority | Requirement | How to verify | Issues |
 | --- | --- | --- | --- | --- |
-| RDS-01 | Critical | Complete owner OAuth and keep credentials and personal records out of public artifacts. #20 #22 | Publication scan | Fresh workbook and consent; verify personal access and inspect synthetic evidence. |
-| RDS-02 | Critical | Scan available history, resume safely, preserve one row per day and refresh from the first personal batch. #21 #30 | History, metrics and report-source suites | Observe two imported batches, compare raw and report dates, and exercise an interrupted refresh. |
-| RDS-03 | High | Produce five views with approved columns and correct aggregates, including zero and missing-data behavior. #24 | Metric and report schema regression tests | Compare all five reports with a synthetic reference workbook. |
-| RDS-04 | High | Keep all three chart types smooth within −2…+2, preserve gaps, and label real dates. #29 #34 | Bounded interpolation and chart settings tests | Verify every chart after setup and two refreshes; record a screenshot using synthetic values. |
-| RDS-05 | High | Run the scheduled sync and deliver one sanitized private failure alert. #23 | Trigger and retry tests | Close the workbook, verify a scheduled refresh, inject a failure and confirm delivery and recovery. |
-| RDS-06 | Medium | Preserve manual report widths and heights and apply consistent formatting on clean setup. #31 | Report layout and metric shading tests | Compare dimensions, wrapping and formatting with the approved reference after two refreshes. |
-| RDS-07 | Medium | Render cycle values and bands consistently from confirmed dates. #32 | Synthetic cycle and chart tests | Verify blank, single, duplicate and edited starts across the daily report and period averages. |
-| RDS-08 | High | Keep the optional webhook receiver contract covered. | Python receiver and Apps Script webhook tests | Exercise a disposable deployment when shipping webhook changes. |
-| RDS-09 | Low | Keep demo instructions and public visuals current. | Publication scan | Manually verify the sample walkthrough and compare sanitized visuals with the current release. |
+| RDS-01 | Critical | A user can connect their Oura account to a private Google Sheet. Credentials and personal records never appear in public artifacts. | Fresh install, both consent screens, successful private import, publication scan. | #20, #22 |
+| RDS-02 | Critical | Import all available history, resume safely after interruption, keep one row per date and update reports as each personal batch arrives. | History, metrics and source tests; check two batches, compare raw/report dates, interrupt and resume. | #21, #30 |
+| RDS-03 | High | Display five reports with the approved metric order and correct averages. Treat missing values and recorded zeros differently. | Metric and schema tests; compare five reports with synthetic reference data. | #24 |
+| RDS-04 | High | All three chart types show readable dates and smooth lines within −2…+2, without filling gaps or changing observed scores. | Interpolation and chart tests; visual check after setup and two refreshes; synthetic evidence. | #29, #34 |
+| RDS-05 | High | Automatically refresh the personal spreadsheet and send one private, sanitized notification when a sync fails. | Trigger and retry tests; run while Sheets is closed, inject a failure and confirm delivery and recovery. | #23 |
+| RDS-06 | Medium | A new report uses the approved layout; later refreshes preserve manually adjusted column widths and section heights. | Layout and shading tests; compare dimensions, wrapping and formatting before and after two refreshes. | #31 |
+| RDS-07 | Medium | Use confirmed cycle starts consistently in daily values, quarterly/yearly averages and chart bands. | Synthetic cycle and chart tests; blank, single, duplicate and edited starts. | #32 |
+| RDS-08 | High | Optional webhooks accept only valid requests and support the documented receiver contract. | Python and Apps Script webhook tests; disposable live deployment when shipping webhook changes. | Existing webhook tests and setup guide |
+| RDS-09 | Low | The demo instructions and public visuals match the version that users can install. | Publication scan; run the sample walkthrough and compare sanitized screenshots with the release. | #5, #20, #33 |
 
 CI runs the JavaScript suite, Python receiver test and publication scan. Live Google Sheets, consent, email delivery and actual chart rendering are separate checks in the [release checklist](release-checklist.md). Record the commit SHA, result and evidence for each applicable requirement in #33 before the release decision.
