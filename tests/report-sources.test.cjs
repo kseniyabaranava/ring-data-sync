@@ -187,3 +187,17 @@ test('correcting a cycle start moves its shading and repeated starts do not chan
   assert.deepEqual(Array.from(corrected[14]), [2, -2, '', '']);
   assert.ok(corrected.every(row => row[2] === '' && row[3] === ''));
 });
+
+test('smoothed chart transitions are bounded and preserve dates, gaps and cycle bands', () => {
+  const left = ['2025-01-01', '', '', 2, -2, -2, 1, ''];
+  const right = ['2025-01-02', 2, -2, '', '', 2, '', 1];
+  const rows = ctx.smoothChartRows_([left, right]);
+  assert.equal(rows.length, 7);
+  assert.equal(rows[0], left);
+  assert.equal(rows[6], right);
+  assert.ok(rows.slice(1, -1).every(row => row[0] === '' && row[6] === '' && row[7] === ''));
+  assert.ok(rows.every((row, i) => row[5] >= -2 && row[5] <= 2 && (!i || row[5] > rows[i - 1][5])));
+  assert.ok(rows[1][5] - rows[0][5] < rows[3][5] - rows[2][5]);
+  assert.deepEqual(Array.from(rows[2].slice(1, 5)), ['', '', 2, -2]);
+  assert.deepEqual(Array.from(rows[3].slice(1, 5)), [2, -2, '', '']);
+});
