@@ -9,3 +9,9 @@
 For a demo, use a separate spreadsheet and choose **Run demo**. The official Oura Sandbox supplies synthetic data. The optional fixed example fixture exercises multi-year reporting.
 
 Google's spreadsheet and script permissions are separate from Oura's data permissions. Mail delivery requires its own permission and live acceptance check when implemented.
+
+## Optional private failure email
+
+In Apps Script project settings, add the script property `SYNC_ALERT_EMAIL` with a single private mailbox you control. Approve Google's send-mail permission when prompted. With no valid address configured, failures remain visible in **Sync Runs**.
+
+The first personal sync failure sends a generic message and a successful sync resets the alert. A failed personal report rebuild alerts once until it succeeds. History import alerts once when three consecutive non-pagination failures pause the import. The email omits credentials, measurements, workbook links, and the original error payload. Review **Sync Runs** in your private workbook for details.
