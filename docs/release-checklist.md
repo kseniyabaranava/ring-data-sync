@@ -22,6 +22,8 @@ Link the automated test run and record a visual pass or fail for each chart page
 
 ## Workbook acceptance details
 
+Use the [requirements matrix](requirements-and-verification.md) to connect each check to its priority and evidence. Treat local checks and live acceptance as separate results.
+
 Run this checklist against one recorded commit. Use a disposable workbook for the clean install, a synthetic fixture for deterministic comparisons, and a private personal workbook for live OAuth and delivery evidence.
 
 - [ ] **Setup and sources (RDS-01, RDS-02, RDS-09).** Follow the setup guide from an empty workbook. Validate the generated redirect, Google and Oura consent, permissions and first successful read. Check the original sandbox response mapping on the raw tab, with the established header and plain body, independently from the five-year fictional example (Jan 2022–Dec 2026). Verify that the first successful personal batch with records switches every report and chart to Oura, with no future fictional dates or example values leaking into personal output.
