@@ -44,3 +44,11 @@ test('dense pages reduce the next request window without skipping dates', () => 
   assert.equal(w.values.HISTORY_DAYS, '15');
   assert.equal(w.values.HISTORY_END, '2026-12-03');
 });
+
+test('a busy writer defers history without advancing the cursor or counting a failure', () => {
+  const w = worker('2026-12-03', () => false);
+  for (let i = 0; i < 4; i++) w.run();
+  assert.equal(w.values.HISTORY_END, '2026-12-03');
+  assert.equal(w.values.HISTORY_FAILURES, undefined);
+  assert.equal(w.paused(), false);
+});
