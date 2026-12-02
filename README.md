@@ -4,7 +4,7 @@ Keep your Oura Ring history in a Google Sheet you control. Track sleep, activity
 
 I built this because devices and apps change, but I want my history to stay useful.
 
-[Project website](https://kseniyabaranava.github.io/ring-data-sync/) · [Wiki](docs/wiki.md)
+[Setup guide](docs/setup.md) · [Project website](https://kseniyabaranava.github.io/ring-data-sync/) · [Wiki](docs/wiki.md)
 
 ## Try it in Google Sheets
 
@@ -44,9 +44,13 @@ You can also request a personal data archive from **Membership Hub → Export da
 
 The five report views compare days, weeks, months, quarters, and years. **Day view**, **Daily charts per year**, and **Weekly charts per year** compare sleep, activity and readiness against personal baselines. Missing observations remain gaps. See the [wiki](docs/wiki.md) for report details, cycle inputs, privacy and project history.
 
+## Need help?
+
+See [troubleshooting](docs/setup.md#troubleshooting) for missing menus, connection errors and interrupted imports.
+
 ## Verification and release status
 
-An earlier private installation completed OAuth and two manual imports. Local regression checks have passed for the release work. Clean installation on this revision, full history, live scheduling, chart acceptance and alert delivery remain pending. Follow [issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) and the [release checklist](docs/release-checklist.md).
+The implementation is available in `main`. [Automated checks passed](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46800490362) for commit `776bf274`. An earlier private installation completed OAuth and two manual imports. Clean installation of the current code, full history, live scheduling, chart acceptance and alert delivery still need end-to-end verification. Follow [issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) and the [release checklist](docs/release-checklist.md).
 
 Keep credentials and actual readings in your private installation. Public examples use fictional data. [Privacy policy](https://kseniyabaranava.github.io/ring-data-sync/privacy.html) · [Terms](https://kseniyabaranava.github.io/ring-data-sync/terms.html)
 

@@ -10,17 +10,17 @@ Contact email
 Use an email address appropriate for your own Oura application.
 
 Website / Privacy Policy / Terms of Service
-Use the published URLs for index.html, privacy.html, and terms.html from the same GitHub Pages site.
+Use publicly accessible pages that accurately describe your own application. If you do not have a website, you can publish those pages with GitHub Pages. The Ring Data Sync project pages are a reference for the template, not a guarantee of acceptance for your own application. See docs/setup.md for the field-by-field guide.
 
 Redirect URIs
 Use the exact URI returned by OAuth2.getRedirectUri() in the Apps Script project for your private spreadsheet.
 Example: https://script.google.com/macros/d/<SCRIPT_ID>/usercallback
 
 Scopes
-Match the scopes requested by the Apps Script version you installed. Verify consent and the required endpoint permissions with a private test run.
+The current manifest and script use OAuth2 and request daily, heartrate, and stress from Oura. Verify consent and the required endpoint permissions with a private test run.
 
-Before publication
-Link the template and guide from the homepage. Check that the documentation matches the permissions, metrics, sync logs, token storage, and disconnect process. Verify that readers can open the public pages without signing in.
+Before registering your application
+Check that your public pages match the permissions, metrics, sync logs, token storage, and disconnect process. Verify that readers can open those pages without signing in.
 
 Setup screenshots
 1. Oura application setup with published Website, Privacy Policy, and Terms of Service links.

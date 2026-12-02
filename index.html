@@ -19,6 +19,7 @@
 <body>
   <nav aria-label="Project pages">
     <a href="index.html">Project</a>
+    <a href="https://github.com/kseniyabaranava/ring-data-sync/blob/main/docs/setup.md">Setup guide</a>
     <a href="privacy.html">Privacy Policy</a>
     <a href="terms.html">Terms of Service</a>
   </nav>
@@ -28,15 +29,18 @@
     <p class="lead">Devices change, apps come and go, and export options can disappear. Keep your history in a spreadsheet you control, so it stays useful when you switch devices.</p>
     <p>I like spreadsheets because I can see the daily records behind a chart, change the view, and compare years. I started with Oura Ring so I can add other sources over time.</p>
 
+    <p><strong><a href="https://github.com/kseniyabaranava/ring-data-sync#try-it-in-google-sheets">Try the demo in Google Sheets</a></strong> · <a href="https://github.com/kseniyabaranava/ring-data-sync/blob/main/docs/setup.md">Connect your own Oura account</a></p>
+
     <h2>Explore the demo</h2>
-    <p>The demo uses synthetic data from the official Oura API Sandbox. Two weeks across New Year populate the daily log, the dashboard and the weekly, monthly, quarterly and yearly views. Run the import twice to see how dates are updated without adding duplicate rows.</p>
+    <p>No Oura account or API keys are needed. The demo requests the latest 366 calendar days from the Oura Sandbox; the raw record count depends on availability. Reports and charts use a separate fictional dataset covering January 2022 through December 2026. Run the demo twice to see how dates are updated without adding duplicate rows.</p>
 
     <h2>Sync your own data</h2>
-    <p>Register a personal OAuth client and authorize Apps Script to read your daily sleep, activity and readiness metrics. The script updates your private Google Sheet, where you can explore trends and compare periods. Once enabled, an Apps Script trigger checks the latest four days every 30 minutes, even while the spreadsheet is closed.</p>
-    <p>For an initial archive, you can request a copy of your history through Oura Membership Hub. Importing that archive into the template is planned. The current script can fetch a selected date range through the official API.</p>
+    <p>Register a personal OAuth client and authorize Apps Script to read your daily sleep, activity, readiness, heart rate, stress and recovery metrics. The first personal import switches reports to your Oura data. Import available history in resumable batches back to November 2015, then enable 30-minute updates. Import a date range to correct older records.</p>
+    <p>The Oura Membership Hub archive can also be requested for your own records; importing that archive is planned.</p>
+    <p>The code and instructions are available on GitHub. Automated checks have passed; full live acceptance of the current version is still pending. Follow the <a href="https://github.com/kseniyabaranava/ring-data-sync/issues/33">release acceptance issue</a> for progress.</p>
 
     <h2>How your data is handled</h2>
-    <p>This independent project uses Oura’s documented API and consent screen. The maintainer receives no personal metrics or tokens. The spreadsheet stays under your Google account, and the public demo uses synthetic records.</p>
+    <p>This independent project uses Oura’s documented API and consent screen. The maintainer receives no personal metrics or tokens. Optional failure emails go only to a mailbox you configure in your own installation. The spreadsheet stays under your Google account, and the public demo uses synthetic records.</p>
     <p><a href="privacy.html">Read the Privacy Policy</a> and <a href="terms.html">Terms of Service</a>.</p>
     <p>Project contact · <a href="mailto:kseniya.baranava@gmail.com">kseniya.baranava@gmail.com</a></p>
   </main>
