@@ -27,12 +27,12 @@ Record the final tested commit, result, evidence URL and residual risk in [#33](
 
 | Requirement | Evidence to attach | Current outcome |
 | --- | --- | --- |
-| <a name="rds-01"></a>RDS-01 | [Publication scan](../scripts/check_publication.py) and private OAuth checklist | Final clean-install consent pending |
-| <a name="rds-02"></a>RDS-02 | [History tests](../tests/history.test.cjs) and private raw/report parity check | Automatic catch-up and full cursor pending |
-| <a name="rds-03"></a>RDS-03 | [Metrics tests](../tests/metrics.test.cjs) and [report schema tests](../tests/report-sources.test.cjs) | Final workbook comparison pending |
-| <a name="rds-04"></a>RDS-04 | [Chart tests](../tests/report-sources.test.cjs) and synthetic screenshots | Final visual review pending |
-| <a name="rds-05"></a>RDS-05 | [Schedule tests](../tests/schedule.test.cjs), [alert tests](../tests/history.test.cjs) and delivery confirmation | Live delivery and recovery pending |
-| <a name="rds-06"></a>RDS-06 | [Layout tests](../tests/report-sources.test.cjs) and private layout comparison | Repeat-refresh visual review pending |
-| <a name="rds-07"></a>RDS-07 | [Cycle tests](../tests/report-sources.test.cjs) and synthetic cycle evidence | Live cycle scenarios pending |
-| <a name="rds-08"></a>RDS-08 | [Receiver tests](../tests/test_webhook.py) and [webhook sync tests](../tests/webhooks.test.cjs) | Local coverage; live check applies to webhook deployments |
-| <a name="rds-09"></a>RDS-09 | [Publication scan](../scripts/check_publication.py) and synthetic demo walkthrough | Final walkthrough pending |
+| RDS-01 | [Publication scan](../scripts/check_publication.py) and private OAuth checklist | Final clean-install consent pending |
+| RDS-02 | [History tests](../tests/history.test.cjs) and private raw/report parity check | Automatic catch-up and full cursor pending |
+| RDS-03 | [Metrics tests](../tests/metrics.test.cjs) and [report schema tests](../tests/report-sources.test.cjs) | Final workbook comparison pending |
+| RDS-04 | [Chart tests](../tests/report-sources.test.cjs) and synthetic screenshots | Final visual review pending |
+| RDS-05 | [Schedule tests](../tests/schedule.test.cjs), [alert tests](../tests/history.test.cjs) and delivery confirmation | Live delivery and recovery pending |
+| RDS-06 | [Layout tests](../tests/report-sources.test.cjs) and private layout comparison | Repeat-refresh visual review pending |
+| RDS-07 | [Cycle tests](../tests/report-sources.test.cjs) and synthetic cycle evidence | Live cycle scenarios pending |
+| RDS-08 | [Receiver tests](../tests/test_webhook.py) and [webhook sync tests](../tests/webhooks.test.cjs) | Local coverage; live check applies to webhook deployments |
+| RDS-09 | [Publication scan](../scripts/check_publication.py) and synthetic demo walkthrough | Final walkthrough pending |
