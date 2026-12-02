@@ -6,12 +6,12 @@ Ring Data Sync brings daily sleep, activity, and readiness metrics into a Google
 
 ## From setup to reports
 
-Follow the [owner setup guide](setup.md) for the manual steps and the Google and Oura permission prompts. The first personal import scans backward through November 2015, saves its progress and continues through gaps. Check **Sync Runs** for each processed range.
+Follow the [owner setup guide](setup.md) for the manual steps and the Google and Oura permission prompts. After a successful first import, choose **Import all available history** to scan backward to 1 November 2015, save progress and continue through gaps. Check **Sync Runs** for each processed range.
 
 | View | What it shows |
 | --- | --- |
 | **Start here** | Active report source and report checks |
-| **Raw Data from Oura** | Imported daily metrics, with one row per date |
+| **Raw Data from Oura** | Imported daily metrics, with one row per date; Sandbox responses in demo mode |
 | **Example data** | Fictional daily metrics and cycle dates for 2022–2026 |
 | **Day, Week, Month, Quarter and Year views** | Period reports built from the active source |
 | **Daily and weekly charts per year** | Sleep, activity and readiness relative to prior observations. The daily report also shows the latest 31 days. |
@@ -46,9 +46,9 @@ In your demo copy, run **Wellness Sync → Run demo**, then **Enable daily demo 
 
 ## What has been verified
 
-- **Demo coverage** · The five-year fictional dataset contains 1,826 distinct dates, and the daily chart window covers 31 dates. A Google Sheets smoke check confirmed that weekly chart objects were present. The separate raw Sandbox tab shows the API responses. See the [dated test report](test-run.md) for what was verified on the tested revision.
-- **Pull request checks** · GitHub Actions runs tests and the publication scan. [See a successful run](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46686674656).
-- **Personal sync** · An earlier private clean install completed OAuth and two manual imports without duplicates. The updated clean install, full switch to personal history, unattended 30-minute refresh and email delivery are open. See the [release checklist](release-checklist.md) and [PR #26](https://github.com/kseniyabaranava/ring-data-sync/pull/26).
+- **Demo coverage** · The five-year fictional dataset contains 1,826 distinct dates, and the daily chart window covers 31 dates. A historical Google Sheets smoke check confirmed that weekly chart objects were present. The separate raw Sandbox tab shows the API responses. See the [dated test report](test-run.md) for what was verified on the tested revision.
+- **Pull request checks** · GitHub Actions runs tests and the publication scan. [Main checks passed for `776bf274`](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46800490362).
+- **Personal sync** · An earlier private clean install completed OAuth and two manual imports without duplicates. The current code and instructions are merged into main. Clean installation, full switch to personal history, unattended 30-minute refresh and email delivery still need live acceptance. See the [release checklist](release-checklist.md) and [issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33).
 
 ## How Oura’s rules shaped the project
 

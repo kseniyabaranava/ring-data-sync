@@ -18,6 +18,8 @@ CI runs the JavaScript suite, Python receiver test and publication scan. Live Go
 
 ## Evidence for the final candidate
 
+The implementation is available in main. [Automated checks passed for `776bf274`](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46800490362); live acceptance remains pending.
+
 Record the final tested commit, result, evidence URL and residual risk in [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33). An earlier run is evidence for its own commit; the latest live acceptance is pending.
 
 | Requirement | Evidence to attach | Current outcome |
