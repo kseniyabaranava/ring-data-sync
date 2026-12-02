@@ -24,3 +24,51 @@ test('the portable five-year demo is complete and uses separate example cycles',
   const weeks=ctx.weeklyScores_(daily);
   assert.ok(weeks.length>250);
 });
+
+test('report headers contain exactly the approved columns in order', () => {
+  const daily = [
+    'Date', 'Steps', 'Total burn (kcal)', 'Activity score', 'Sleep score', 'Sleep (h)',
+    'Deep sleep (h)', 'Sleep HRV (ms)', 'Lowest sleep HR (bpm)', 'Avg sleep HR (bpm)',
+    'Bedtime (local)', 'Wake time (local)', 'Readiness score', 'Stress (h)', 'Recovery (h)',
+    'Daytime min HR (bpm)', 'Daytime avg HR (bpm)', 'Daytime max HR (bpm)', 'Cycle day',
+  ];
+  const averages = daily.slice(1, -1).filter(header => !header.endsWith('(local)'))
+    .map(header => header + ' avg');
+  const expected = [
+    ['Day view', 4, daily],
+    ['Week view', 2, ['Week', ...averages]],
+    ['Month view', 2, ['Month', ...averages]],
+    ['Quarter view', 2, ['Quarter', ...averages, 'Avg cycle length (days)']],
+    ['Year view', 2, ['Year', ...averages, 'Avg cycle length (days)']],
+  ];
+  const views = ctx.periodViews_('TODAY()');
+  assert.equal(views.length, expected.length);
+  for (const [index, [name, headerRow, headers]] of expected.entries()) {
+    const view = views[index];
+    assert.equal(view.name, name);
+    assert.equal(view.headerRow, headerRow);
+    assert.equal(view.width, headers.length);
+    assert.deepEqual(Array.from(view.rows[headerRow - 1]), headers);
+  }
+  assert.ok(views[0].rows.flat().some(cell => String(cell).includes("'Cycle inputs'!A2:A")));
+  assert.ok(views.slice(-2).every(view => view.cycleAverage.includes("'Cycle inputs'!A2:A")));
+});
+
+test('chart data preserves missing days, score limits and adjoining cycle bands', () => {
+  const rows = Array.from({length: 31}, (_, index) => {
+    const day = index + 1;
+    return ['2026-01-' + String(day).padStart(2, '0'), '', day === 19 ? 100 : 80,
+      '', 80, day === 21 ? 60 : 80];
+  }).filter(row => row[0] !== '2026-01-20');
+  const data = ctx.scoreSeries_(rows, ['2026-01-01', '2026-01-22']);
+  const chartDay = day => Array.from(data[day - 1]);
+  assert.equal(data.length, 31);
+  assert.deepEqual(chartDay(19).slice(5), [2, 0, 0]);
+  assert.deepEqual(chartDay(20).slice(5), ['', '', '']);
+  assert.deepEqual(chartDay(21).slice(1), ['', '', 2, -2, 0, 0, -2]);
+  assert.deepEqual(chartDay(22).slice(1, 5), [2, -2, '', '']);
+  assert.deepEqual(chartDay(26).slice(1, 5), [2, -2, '', '']);
+  assert.deepEqual(chartDay(27).slice(1, 5), ['', '', '', '']);
+  assert.ok(data.every(row => row.slice(5).every(value => value === '' ||
+    (Number.isFinite(value) && value >= -2 && value <= 2))));
+});
