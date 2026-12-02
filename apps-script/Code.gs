@@ -103,6 +103,7 @@ function pausePersonalHistory() {
   }
 }
 
+// Walk backward in bounded date ranges. Save the cursor only after a batch succeeds.
 function importHistoryBatch() {
   const lock = LockService.getDocumentLock();
   if (!lock.tryLock(1000)) return;
@@ -114,6 +115,7 @@ function importHistoryBatch() {
     while (end > HISTORY_FLOOR && Date.now() - started < 150000) {
       const candidate = shiftDay_(end, -Number(props.getProperty('HISTORY_DAYS') || 31));
       const first = candidate < HISTORY_FLOOR ? HISTORY_FLOOR : candidate;
+            // A busy writer defers this batch without spending a retry or skipping any dates.
       if (sync_('personal', first, end, null, true) === false) return;
       props.setProperty('HISTORY_END', first);
       props.deleteProperty('HISTORY_FAILURES');
@@ -312,6 +314,7 @@ function sync_(mode, first, end, replaceRange, history) {
       properties.setProperty('DATA_MODE', mode);
       if (mode === 'personal' && properties.getProperty('PERSONAL_SCHEDULE') !== 'poll' && typeof rememberOuraObjects_ === 'function' && properties.getProperty('WEBHOOK_RECEIVER_URL')) rememberOuraObjects_(sheet, data);
       const raw = saveSourceRows_(sheet, incoming, replaceRange);
+            // In the default setup, reports use the sample until personal history reaches the cutoff.
       const finalBatch = history && first === HISTORY_FLOOR;
       const complete = finalBatch || (properties.getProperty('HISTORY_END') || '9999') <= HISTORY_FLOOR;
       const source = mode === 'sandbox' || complete && raw.getLastRow() > 1 ? 'raw' : 'example';
@@ -442,6 +445,7 @@ function buildSourceReports_(ss, raw, source) {
   queueChartBuild_(ss, source);
 }
 
+// Give chart creation its own Apps Script execution for large workbooks.
 function queueChartBuild_(ss, source) {
   const props = PropertiesService.getScriptProperties();
   props.setProperty('PENDING_CHART_SOURCE',source);
@@ -458,6 +462,7 @@ function finishSourceCharts() {
     const source=props.getProperty('PENDING_CHART_SOURCE');
     if (!source) return;
     const rows=readSourceRows_(ss.getSheetByName('Daily'));
+        // Check that the calculation sheet matches the selected source before rebuilding charts.
     const expectedRows=readSourceRows_(ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB));
     if (!rows.length || JSON.stringify(rows)!==JSON.stringify(expectedRows)) throw new Error('Report source mismatch');
     writeSourceCharts_(ss,rows,source==='example');
@@ -625,6 +630,7 @@ function updatePeriodViews_(ss, mode) {
         cell.replace(/'Cycle inputs'!A2:A/g, "'Example data'!T2:T") : cell));
       if (view.cycleAverage) view.cycleAverage = view.cycleAverage.replace(/'Cycle inputs'!A2:A/g, "'Example data'!T2:T");
     }
+        // Remove the old intro only when both generated rows are present.
     if (index >= 2 && /^(MONTHLY|QUARTERLY|YEARLY) ANALYSIS$/.test(tab.getRange('A1').getValue()) &&
         String(tab.getRange('A2').getValue()).startsWith('Oura observations')) {
       tab.deleteRows(1, 2);
@@ -646,6 +652,7 @@ function updatePeriodViews_(ss, mode) {
       tab.getRange(view.headerRow+1, view.width).setFormula(view.cycleAverage);
       tab.getRange(view.headerRow+1, view.width, tab.getMaxRows()-view.headerRow, 1).setNumberFormat('0.0');
     }
+        // Apply preset widths and heights once so later imports preserve the owner's edits.
     const layoutKey = 'REPORT_LAYOUT_V3_' + tab.getSheetId();
     const settings = PropertiesService.getDocumentProperties();
     if (!settings.getProperty(layoutKey)) {
