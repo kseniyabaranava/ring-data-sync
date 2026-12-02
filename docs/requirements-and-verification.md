@@ -16,7 +16,7 @@ Critical gates protect private data and the integrity of the main sync. High gat
 
 CI runs the JavaScript suite, Python receiver test and publication scan. Live Google Sheets, consent, email delivery and actual chart rendering are separate checks in the [release checklist](release-checklist.md). Record the commit SHA, result and evidence for each applicable requirement in #33 before the release decision.
 
-## Evidence for release acceptance
+## Evidence for the final candidate
 
 The implementation is available in main. [Automated checks passed for `776bf274`](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46800490362); live acceptance remains pending.
 
