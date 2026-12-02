@@ -10,6 +10,8 @@ I built this because devices and apps change, but I want my history to stay usef
 
 You only need a Google account and a desktop browser. No Oura account or API keys are needed for the demo.
 
+For each linked GitHub file, open it and click **Raw**. Press **Ctrl+A** (Windows/Linux) or **⌘A** (Mac), then copy. In Apps Script, open the matching file, select all existing text, paste the copied contents, and save. Use all files from the same commit.
+
 1. Open [sheets.new](https://sheets.new) and create a blank spreadsheet. Choose **File → Settings** and select your time zone.
 2. Open **Extensions → Apps Script**. Replace the contents of **Code.gs** with [Code.gs](apps-script/Code.gs).
 3. Next to **Files**, click **+ → Script**, name it **Metrics**, and paste [Metrics.gs](apps-script/Metrics.gs).
@@ -20,11 +22,15 @@ You only need a Google account and a desktop browser. No Oura account or API key
 
 The demo requests the latest 366 calendar days from the Oura Sandbox. The number of records depends on the available synthetic data. To update the demo daily, select **Enable daily demo sync**. To stop it, choose **Stop daily demo sync**.
 
+**Optional file:** `Webhooks.gs` is only needed for [webhook setup](docs/webhooks.md). The regular demo and scheduled sync use the three files above.
+
 ## Personal sync
 
 Use a separate private spreadsheet. Follow the [owner setup guide](docs/setup.md) to install, connect Oura, and run your first import. The manifest includes the pinned OAuth2 library.
 
 Use **Sync the last four days** for a quick check, **Refresh reports and charts** to rebuild the workbook, **Import a date range** for older corrections, and **Enable 30-minute personal sync** for scheduled refreshes. [Optional webhooks](docs/webhooks.md) are an advanced setup.
+
+See the [English registration notes in PR #43](https://github.com/kseniyabaranava/ring-data-sync/blob/docs/english-project-notes/oura-registration.txt) for the application fields and a sample redirect URI.
 
 ## Start with your full history
 
