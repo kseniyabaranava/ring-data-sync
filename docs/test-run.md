@@ -15,4 +15,4 @@ Revision tested: `bc72a30` from PR #26.
 
 The chart is a preview rendered from the revision’s fictional data and scoring logic. It is separate from the Google Sheets smoke check. The public evidence includes only synthetic values and contains no account interface or private logs.
 
-**Release decision:** Keep PR #26 in draft until the remaining live checks pass.
+**Decision at the time of this run:** Live acceptance was pending. PR #26 has since merged. Use the [release checklist](release-checklist.md) for a fresh end-to-end run.

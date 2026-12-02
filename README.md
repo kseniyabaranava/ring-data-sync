@@ -18,9 +18,9 @@ For each linked GitHub file, open it and click **Raw**. Press **Ctrl+A** (Window
 4. Open **Project Settings** (the gear icon). Enable **Show "appsscript.json" manifest file in editor**.
 5. Return to the editor. Replace **appsscript.json** with [appsscript.json](apps-script/appsscript.json) and save.
 6. Return to your spreadsheet, reload it, and select **Wellness Sync → Run demo**. Review the Google permissions and approve them if you want to continue. Run the menu command again if needed.
-7. Open **Sync Runs** and check for **OK**. Open **Day view** and **Raw Data from Oura** to see the sample data. Run the demo again and check that each date appears only once.
+7. Open **Sync Runs** and check for **OK**. Open **Day view** and **Raw Data from Oura** to see the reports and the Sandbox responses, respectively. Run the demo again and check that the report contains one row per date.
 
-The demo requests the latest 366 calendar days from the Oura Sandbox. The number of records depends on the available synthetic data. To update the demo daily, select **Enable daily demo sync**. To stop it, choose **Stop daily demo sync**.
+The demo requests the latest 366 calendar days from the Oura Sandbox. The raw Sandbox record count depends on availability. Reports and charts use a separate fictional dataset covering 1 January 2022 through 31 December 2026. The daily chart shows its latest 31 days. To update the demo daily, select **Enable daily demo sync**. To stop it, choose **Stop daily demo sync**.
 
 **Optional file:** `Webhooks.gs` is only needed for [webhook setup](docs/webhooks.md). The regular demo and scheduled sync use the three files above.
 
@@ -30,7 +30,7 @@ Use a separate private spreadsheet. Follow the [owner setup guide](docs/setup.md
 
 Use **Sync the last four days** for a quick check, **Refresh reports and charts** to rebuild the workbook, **Import a date range** for older corrections, and **Enable 30-minute personal sync** for scheduled refreshes. [Optional webhooks](docs/webhooks.md) are an advanced setup.
 
-See the [English registration notes in PR #43](https://github.com/kseniyabaranava/ring-data-sync/blob/docs/english-project-notes/oura-registration.txt) for the application fields and a sample redirect URI.
+See the [Oura registration notes](oura-registration.txt) for the application fields and a sample redirect URI.
 
 ## Start with your full history
 

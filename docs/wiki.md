@@ -46,7 +46,7 @@ In your demo copy, run **Wellness Sync → Run demo**, then **Enable daily demo 
 
 ## What has been verified
 
-- **Sandbox demo** · Two Google Sheets runs each received 14 synthetic days. The repeat left 14 unique dates and two yearly rows.
+- **Demo coverage** · The five-year fictional dataset contains 1,826 distinct dates, and the daily chart window covers 31 dates. A Google Sheets smoke check confirmed that weekly chart objects were present. The separate raw Sandbox tab shows the API responses. See the [dated test report](test-run.md) for what was verified on the tested revision.
 - **Pull request checks** · GitHub Actions runs tests and the publication scan. [See a successful run](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46686674656).
 - **Personal sync** · An earlier private clean install completed OAuth and two manual imports without duplicates. The updated clean install, full switch to personal history, unattended 30-minute refresh and email delivery are open. See the [release checklist](release-checklist.md) and [PR #26](https://github.com/kseniyabaranava/ring-data-sync/pull/26).
 
