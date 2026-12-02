@@ -17,7 +17,7 @@ function worker(end, sync) {
   for (const file of ['Metrics', 'Code']) {
     vm.runInNewContext(fs.readFileSync('apps-script/' + file + '.gs', 'utf8'), ctx);
   }
-  ctx.sync_ = sync;
+  ctx.sync_ = (...args) => sync(...args, values);
   ctx.pausePersonalHistory = () => { paused = true; };
   return { run: () => ctx.importHistoryBatch(), values, paused: () => paused };
 }
@@ -51,4 +51,41 @@ test('a busy writer defers history without advancing the cursor or counting a fa
   assert.equal(w.values.HISTORY_END, '2026-12-03');
   assert.equal(w.values.HISTORY_FAILURES, undefined);
   assert.equal(w.paused(), false);
+});
+
+test('history yields while a report rebuild is pending and resumes at its saved cursor', () => {
+  const calls = [];
+  const w = worker('2015-12-15', (_, first, end, range, history, values) => {
+    calls.push([first, end]);
+    values.PENDING_CHART_SOURCE = 'raw';
+  });
+  w.run();
+  w.run();
+  assert.deepEqual(calls, [['2015-11-14', '2015-12-15']]);
+  assert.equal(w.values.HISTORY_END, '2015-11-14');
+  delete w.values.PENDING_CHART_SOURCE;
+  w.run();
+  assert.deepEqual(calls.at(-1), ['2015-11-01', '2015-11-14']);
+  assert.equal(w.paused(), true);
+});
+
+test('failure alerts are private, deduplicated and rearmed after recovery', () => {
+  const messages = [];
+  const ctx = {MailApp: {sendEmail: (...args) => messages.push(args)}};
+  vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), ctx);
+  const values = new Map();
+  const props = {getProperty: key => values.get(key), setProperty: (key, value) => values.set(key, value)};
+  ctx.sendSyncFailureAlert_(props, 'PERSONAL');
+  const address = ['owner', 'example.test'].join('@');
+  values.set('SYNC_ALERT_EMAIL', address + ',' + ['other', 'example.test'].join('@'));
+  ctx.sendSyncFailureAlert_(props, 'PERSONAL');
+  assert.equal(messages.length, 0);
+  values.set('SYNC_ALERT_EMAIL', address);
+  ctx.sendSyncFailureAlert_(props, 'PERSONAL');
+  ctx.sendSyncFailureAlert_(props, 'PERSONAL');
+  assert.deepEqual(messages, [[address, 'Ring Data Sync: sync needs attention',
+    'A personal Oura sync could not complete. Open your private spreadsheet and review Sync Runs.']]);
+  values.delete('SYNC_ALERT_SENT_PERSONAL');
+  ctx.sendSyncFailureAlert_(props, 'PERSONAL');
+  assert.equal(messages.length, 2);
 });

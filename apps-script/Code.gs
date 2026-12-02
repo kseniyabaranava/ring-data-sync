@@ -112,13 +112,16 @@ function importHistoryBatch() {
   try {
     let end = props.getProperty('HISTORY_END');
     if (!end) return;
-    while (end > HISTORY_FLOOR && Date.now() - started < 150000) {
+    // Let the chart trigger publish queued data before the next historical write.
+    while (end > HISTORY_FLOOR && Date.now() - started < 150000 &&
+        !props.getProperty('PENDING_CHART_SOURCE')) {
       const candidate = shiftDay_(end, -Number(props.getProperty('HISTORY_DAYS') || 31));
       const first = candidate < HISTORY_FLOOR ? HISTORY_FLOOR : candidate;
             // A busy writer defers this batch without spending a retry or skipping any dates.
       if (sync_('personal', first, end, null, true) === false) return;
       props.setProperty('HISTORY_END', first);
       props.deleteProperty('HISTORY_FAILURES');
+      props.deleteProperty('SYNC_ALERT_SENT_HISTORY');
       props.deleteProperty('HISTORY_DAYS');
       end = first;
     }
@@ -130,7 +133,10 @@ function importHistoryBatch() {
     } else {
       const failures = Number(props.getProperty('HISTORY_FAILURES') || 0) + 1;
       props.setProperty('HISTORY_FAILURES', String(failures));
-      if (failures >= 3) pausePersonalHistory();
+      if (failures >= 3) {
+        sendSyncFailureAlert_(props, 'HISTORY');
+        pausePersonalHistory();
+      }
     }
     throw error;
   } finally { lock.releaseLock(); }
@@ -325,11 +331,13 @@ function sync_(mode, first, end, replaceRange, history) {
       }
       log.appendRow([new Date(), history ? 'history' : mode, first, shiftDay_(end, -1), 'OK', incoming.length + ' days received']);
       SpreadsheetApp.flush();
+      if (mode === 'personal' && !history) properties.deleteProperty('SYNC_ALERT_SENT_PERSONAL');
       const today = Utilities.formatDate(new Date(), sheet.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
       if (first <= shiftDay_(today, -3) && end > today) properties.setProperty('LAST_REFRESH_' + mode, today);
     } catch (error) {
       const message = /^[a-z_]+ (?:HTTP \d{3}|pagination limit)$/.test(error.message) ? error.message : detail;
       log.appendRow([new Date(), mode, first, shiftDay_(end, -1), 'ERROR', message]);
+      if (mode === 'personal' && !history) sendSyncFailureAlert_(properties, 'PERSONAL');
       throw new Error(message);
     }
   } finally {
@@ -338,6 +346,21 @@ function sync_(mode, first, end, replaceRange, history) {
     } finally {
       lock.releaseLock();
     }
+  }
+}
+
+// Keep alerts opt-in, single-recipient, and free of account data or error payloads.
+function sendSyncFailureAlert_(properties, kind) {
+  const recipient = (properties.getProperty('SYNC_ALERT_EMAIL') || '').trim();
+  const marker = 'SYNC_ALERT_SENT_' + kind;
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(recipient) || properties.getProperty(marker)) return;
+  try {
+    MailApp.sendEmail(recipient, 'Ring Data Sync: sync needs attention',
+      'A personal Oura sync could not complete. Open your private spreadsheet and review Sync Runs.');
+    properties.setProperty(marker, '1');
+  } catch (_) {
+    // The original sync error remains the execution failure even if mail is unavailable.
+    console.warn('Ring Data Sync could not deliver a sync alert.');
   }
 }
 
@@ -459,10 +482,12 @@ function queueChartBuild_(ss, source) {
 function finishSourceCharts() {
   const lock=LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
+  const props = PropertiesService.getScriptProperties();
+  let source;
   try {
-    const ss=getSpreadsheet_(), props=PropertiesService.getScriptProperties();
-    const source=props.getProperty('PENDING_CHART_SOURCE');
+    source = props.getProperty('PENDING_CHART_SOURCE');
     if (!source) return;
+    const ss = getSpreadsheet_();
     if (props.getProperty('PENDING_HISTORY_REPORTS')) {
       buildSourceReports_(ss, ss.getSheetByName(RAW_TAB), source);
       SpreadsheetApp.flush();
@@ -474,9 +499,13 @@ function finishSourceCharts() {
     writeSourceCharts_(ss,rows,source==='example');
     finalizeReportPages_(ss,rows,source);
     props.deleteProperty('PENDING_CHART_SOURCE');
+    if (source === 'raw') props.deleteProperty('SYNC_ALERT_SENT_REPORTS');
     for (const t of ScriptApp.getProjectTriggers()) {
       if(t.getHandlerFunction()==='finishSourceCharts') ScriptApp.deleteTrigger(t);
     }
+  } catch (error) {
+    if (source === 'raw' && props.getProperty('DATA_MODE') === 'personal') sendSyncFailureAlert_(props, 'REPORTS');
+    throw error;
   } finally { lock.releaseLock(); }
 }
 
