@@ -25,6 +25,30 @@ test('the portable five-year demo is complete and uses separate example cycles',
   assert.ok(weeks.length>250);
 });
 
+test('demo reports use Example data instead of raw Sandbox records', () => {
+  const reports = {};
+  const raw = 'Raw Data from Oura';
+  const example = 'Example data';
+  const exampleRows = [['2022-01-01', 6000], ['2026-12-31', 8000]];
+  const sandbox = {
+    PropertiesService: {getScriptProperties: () => ({deleteProperty() {}})},
+  };
+  vm.runInNewContext(fs.readFileSync('apps-script/Metrics.gs', 'utf8'), sandbox);
+  vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), sandbox);
+  sandbox.exampleSource_ = () => example;
+  sandbox.readSourceRows_ = source => {
+    assert.equal(source, example);
+    return exampleRows.slice();
+  };
+  sandbox.writeGrid_ = (tab, _headers, rows) => { reports[tab.name] = rows; };
+  sandbox.removeLegacyCalorieColumns_ = () => {};
+  sandbox.updatePeriodViews_ = (_, source) => assert.equal(source, 'example');
+  sandbox.queueChartBuild_ = (_, source) => assert.equal(source, 'example');
+  const ss = {getSheetByName: name => ({name, getRange: () => ({setNumberFormat() {}})})};
+  sandbox.buildSourceReports_(ss, raw, 'example');
+  assert.deepEqual(reports.Daily, exampleRows);
+});
+
 test('report headers contain exactly the approved columns in order', () => {
   const daily = [
     'Date', 'Steps', 'Total burn (kcal)', 'Activity score', 'Sleep score', 'Sleep (h)',
@@ -228,8 +252,8 @@ test('every chart page renders interpolated points with the agreed axis and date
   const realStyleHeading = ctx.styleHeading_;
   ctx.styleHeading_ = () => {};
   try {
-    const rows = Array.from({length: 31}, (_, i) =>
-      ['2025-01-' + String(i + 1).padStart(2, '0'), '', i % 2 ? 80 : 90, '', 80, 80]);
+    const rows = Array.from({length: 32}, (_, i) =>
+      [ctx.shiftDay_('2024-12-31', i), '', i % 2 ? 80 : 90, '', 80, 80]);
     ctx.writeSourceCharts_({getSheetByName}, rows, false);
   } finally {
     ctx.styleHeading_ = realStyleHeading;
@@ -245,6 +269,7 @@ test('every chart page renders interpolated points with the agreed axis and date
   assert.equal(grid[1][0], '1 Jan');
   assert.equal(grid[7][0], '2 Jan');
   assert.equal(grid[181][0], '31 Jan');
+  assert.equal(grid[182][0], 'Date'); // The next chart starts after exactly 31 dated points.
   assert.ok(grid.some(row => row[0] === '\u200b' && Number.isFinite(row[5]) && !Number.isInteger(row[5])));
 });
 
