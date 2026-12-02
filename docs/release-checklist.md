@@ -33,3 +33,10 @@ Run this checklist against one recorded commit. Use a disposable workbook for th
 - [ ] **Operations and evidence (RDS-05, RDS-08, RDS-09).** Check the repeated trigger setup, closed-workbook scheduled sync, single sanitized private alert, visible sync status, and recovery. Confirm applicable CI and optional backend checks, then verify the version-tag workflow after tagging. Use synthetic evidence for public screenshots and exclude personal records, account details, private file identifiers, tokens and auth URLs.
 
 Record PASS, FAIL, BLOCKED or N/A per check, with an evidence link and any residual risk. If the run finds a regression, link its requirement and fix PR, add a focused regression test where applicable, and retest the affected checks plus the short end-to-end smoke test. Critical and High failures or blockers prevent release approval. Mark deferred optional work explicitly rather than treating it as passed.
+
+## GitHub updates for every release
+
+- Before merge, verify the release candidate SHA and link its passing CI run. Link each fix PR to its requirement or bug and check that the issue is visible on the roadmap with the right parent, type, priority and status.
+- Update the acceptance issue and linked bugs with the observed result, public-safe evidence and remaining risk. Keep live checks that are pending visible, including the owner and the next verification step.
+- After acceptance, merge in dependency order, tag the resulting main commit and verify the tag workflow. Link the release and its workflow run from the acceptance issue and the shipped work items.
+- Close verified issues only after the release decision. Move unfinished work and deferred fixes to their actual roadmap status with a follow-up issue. Publish synthetic evidence only.
