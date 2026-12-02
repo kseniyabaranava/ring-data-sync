@@ -72,3 +72,60 @@ test('chart data preserves missing days, score limits and adjoining cycle bands'
   assert.ok(data.every(row => row.slice(5).every(value => value === '' ||
     (Number.isFinite(value) && value >= -2 && value <= 2))));
 });
+
+test('fresh reports apply preset dimensions once and refreshes preserve owner edits', () => {
+  const settings = new Map();
+  const sandbox = {PropertiesService: {getDocumentProperties: () => ({
+    getProperty: key => settings.get(key),
+    setProperty: (key, value) => settings.set(key, value),
+  })}};
+  vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), sandbox);
+  sandbox.applyPeriodStyle_ = () => {};
+  const widths = [84, 150, 61, 64, 48];
+  const views = ctx.periodViews_('TODAY()');
+  views.forEach((view, index) => {
+    const calls = [];
+    const range = {
+      setTextRotation: rotation => { assert.equal(rotation, 0); return range; },
+      setWrap: wrap => { assert.equal(wrap, true); return range; },
+      setVerticalAlignment: alignment => assert.equal(alignment, 'bottom'),
+    };
+    const tab = {
+      getSheetId: () => index,
+      getRange: (...args) => { assert.deepEqual(args, [view.headerRow, 1, 1, view.width]); return range; },
+      setColumnWidth: (...args) => calls.push(['column', ...args]),
+      setColumnWidths: (...args) => calls.push(['columns', ...args]),
+      setRowHeightsForced: (...args) => calls.push(['header', ...args]),
+      setRowHeight: (...args) => calls.push(['row', ...args]),
+    };
+    sandbox.initializePeriodLayout_(tab, view, index);
+    assert.deepEqual(calls, [
+      ['column', 1, widths[index]], ['columns', 2, view.width - 1, 48],
+      ['header', view.headerRow, 1, index === 0 ? 100 : 145],
+      ['row', view.headerRow - 1, index === 0 ? 24 : 32],
+      ...(index === 0 ? [['row', 1, 32], ['row', 2, 290]] : []),
+    ]);
+    calls.length = 0;
+    sandbox.initializePeriodLayout_(tab, view, index);
+    assert.deepEqual(calls, []);
+  });
+});
+
+test('report formats and conditional shading cover the agreed metrics', () => {
+  const views = ctx.periodViews_('TODAY()');
+  views.forEach((view, index) => {
+    const headers = view.rows[view.headerRow - 1];
+    headers.forEach((header, i) => {
+      if (/^(Date|Week|Month|Quarter|Year|Avg cycle length)/.test(header)) return;
+      const expected = header.includes('(h)') ? '0.0' : header.includes('(local)') ? 'hh:mm'
+        : header === 'Cycle day' ? '0' : '#,##0';
+      assert.equal(ctx.viewNumberFormat_(view.order[i], index, '@'), expected, header);
+    });
+    for (const metric of ['Total burn (kcal)', 'Deep sleep (h)', 'Recovery (h)', 'Daytime max HR (bpm)']) {
+      assert.equal(ctx.metricBands_(metric, 3, 5).length, 3, metric);
+    }
+    assert.equal(ctx.metricBands_('Avg cycle length (days)', 17, 3).length, 0);
+  });
+  assert.deepEqual(Array.from(ctx.stressRules_(14, 5), ([, color]) => color),
+    ['#b7e0b7', '#dbedbf', '#ffeaa5', '#ffc693', '#f4adad']);
+});
