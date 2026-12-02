@@ -22,3 +22,24 @@ Use synthetic data and redact credentials, authorization links, private workshee
 ## Before closing
 
 Post a retest comment on this issue with the fix PR and commit, environment and data mode, and each scenario's status (Passed, Failed, Blocked, or Not run). Link the automated regression or record why a manual check is needed. Include sanitized evidence, remaining risks, and the closure or release decision.
+
+Copy and fill in this example in the retest comment:
+
+```markdown
+### Retest · YYYY-MM-DD
+
+- **Fix** · PR and tested commit
+- **Environment** · Browser or CI, data mode, and relevant configuration
+- **Evidence** · Sanitized screenshots, CI run, or test links
+
+| Status | Scenario | Result |
+| --- | --- | --- |
+| 🟢 **Passed** | | |
+| 🔴 **Failed** | | |
+| 🟠 **Blocked** | | |
+| ⚪ **Not run** | | |
+
+- **Regression coverage** · Automated test link or reason a manual check is needed
+- **Remaining risks** ·
+- **Decision** · Close, reopen, or hold for release acceptance
+```
