@@ -10,6 +10,8 @@ I built this because devices and apps change, but I want my history to stay usef
 
 You only need a Google account and a desktop browser. No Oura account or API keys are needed for the demo.
 
+For each linked GitHub file, open it and click **Raw**. Press **Ctrl+A** (Windows/Linux) or **⌘A** (Mac), then copy. In Apps Script, open the matching file, select all existing text, paste the copied contents, and save. Use all files from the same commit.
+
 1. Open [sheets.new](https://sheets.new) and create a blank spreadsheet. Choose **File → Settings** and select your time zone.
 2. Open **Extensions → Apps Script**. Replace the contents of **Code.gs** with [Code.gs](apps-script/Code.gs).
 3. Next to **Files**, click **+ → Script**, name it **Metrics**, and paste [Metrics.gs](apps-script/Metrics.gs).
@@ -19,6 +21,8 @@ You only need a Google account and a desktop browser. No Oura account or API key
 7. Open **Sync Runs** and check for **OK**. Open **Dashboard** and **Daily** to see the sample data. Run the demo again and check that each date appears only once.
 
 The demo requests the latest 366 calendar days from the Oura Sandbox. The number of records depends on the available synthetic data. To update the demo daily, select **Enable daily demo sync**. To stop it, choose **Stop daily demo sync**.
+
+**Optional file:** `Webhooks.gs` is only needed for [webhook setup](docs/webhooks.md). The regular demo and scheduled sync use the three files above.
 
 ## Personal sync
 
@@ -35,6 +39,19 @@ Use a separate blank spreadsheet. Follow steps 1–5 above without running the d
 To import older data, choose **Import a date range** and enter two dates separated by a space, for example `2026-11-01 2026-11-30`. Both dates are included. Each run supports up to 31 days.
 
 Live OAuth and scheduled execution of the published version still need end-to-end verification. New setup and automatic historical import are under review.
+
+See the [English registration notes in PR #43](https://github.com/kseniyabaranava/ring-data-sync/blob/docs/english-project-notes/oura-registration.txt) for the application fields and a sample redirect URI.
+
+### Oura application fields
+
+| Field | Example |
+| --- | --- |
+| Display Name | Ring Data Sync |
+| Website | `https://<your-site>/` |
+| Privacy Policy | `https://<your-site>/privacy.html` |
+| Terms of Service | `https://<your-site>/terms.html` |
+| Redirect URI | `https://script.google.com/macros/d/<SCRIPT_ID>/usercallback`. Paste the exact URI shown by your copy. |
+| Scopes | `daily`, `heartrate`, and `stress`. |
 
 ## Start with your full history
 
