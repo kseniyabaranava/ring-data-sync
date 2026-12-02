@@ -41,7 +41,7 @@ Record PASS, FAIL, BLOCKED or N/A per check, with an evidence link and any resid
 - Give each PR one focused scope and a `Primary issue: #…` link to the owning task, bug, or feature. Reference related issues separately. Include the commit under review and its CI evidence in the release record.
 - Land each PR as one distinct squash commit whose message includes the PR number and primary issue. For dependent PRs, rebase or rebuild the next branch on the updated base, then confirm the review diff still contains only its own scope and rerun CI before merging.
 
-- Before merge, verify the release candidate SHA and link its passing CI run. Link each fix PR to its requirement or bug and check that the issue is visible on the roadmap with the right parent, type, priority and status.
+- Before merge, verify the release candidate SHA and link its passing CI run. Link each fix PR to its requirement or bug and check that the issue is visible on the roadmap with the right parent, type, priority and status. Use GitHub's Blocked by / Blocking relationship for genuine ordering constraints. Use ordinary references for related work that can proceed independently.
 - Update the acceptance issue and linked bugs with the observed result, public-safe evidence and remaining risk. Keep live checks that are pending visible, including the owner and the next verification step.
 - After acceptance, merge in dependency order, tag the resulting main commit and verify the tag workflow. Link the release and its workflow run from the acceptance issue and the shipped work items.
 - Close verified issues only after the release decision. Move unfinished work and deferred fixes to their actual roadmap status with a follow-up issue. Publish synthetic evidence only.
