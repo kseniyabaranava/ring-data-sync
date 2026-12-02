@@ -80,3 +80,32 @@ The latest import completed and the written rows were verified. Open Sync Runs f
 The demo uses the official Oura Sandbox. Personal sync reads from the documented API with your consent and writes to your private Google Sheet. Public examples use synthetic data. See [how Oura’s rules shaped the project](../README.md#how-ouras-rules-shaped-the-project) and the [privacy policy](https://kseniyabaranava.github.io/ring-data-sync/privacy.html).
 
 [Back to the README](../README.md)
+
+## Report and metric details
+
+- **Cycle inputs** accepts optional cycle start dates. The day view counts the start date as day 1 and stays blank before the first entry. The quarter and year views average completed cycle lengths, using the last day before the next start to assign each cycle to one period. Repeated start dates count once. Demo starts are fictional.
+- **Daily** has one row per date. Sleep duration comes from the longest main sleep session. Average and lowest heart rate, HRV, deep sleep minutes and local bedtime and wake time come from that same session. Scores, steps and total calories burned come from daily summaries.
+- **Weekly**, **Monthly**, **Quarterly**, and **Yearly** show means, coverage counts, and the first and last observed date per period. Weeks start on Monday. The yearly tab compares all available years. Missing values are excluded from means, and recorded zeros are included.
+- **Dashboard** shows the most recent 28 observed dates. **Sync Runs** records the source, date range and result. Tokens and raw API payloads are excluded from the log.
+
+Each run merges rows by date before rebuilding the summaries. A late value updates its date. If an endpoint fails, the script records the error before changing the daily data. Rerunning the same date range can repair an interrupted spreadsheet write.
+
+## How Oura’s rules shaped the project
+
+- **Use documented interfaces.** The script calls the official Oura API and Sandbox. The planned history import starts with a file you request through Membership Hub. The project does not scrape account pages or reverse-engineer private endpoints.[^oura-access]
+- **Ask for the access the dashboard needs.** Personal sync uses Oura’s consent screen and requests the `daily`, `stress` and `heartrate` scopes. The spreadsheet stores selected metrics for the dashboard. The privacy policy explains where they go and how to disconnect and remove them.[^oura-consent]
+- **Keep personal records in the owner's installation.** The script writes to your Google Sheet and does not send records to the maintainer. The project does not sell them or use them for advertising. Public demos, tests, and screenshots use synthetic data.[^oura-use]
+- **Keep live API data out of AI workflows.** Apps Script calculates summaries and Google Sheets draws the charts. Any Codex-assisted setup or troubleshooting uses code, configuration instructions, and synthetic samples. Real API responses and live spreadsheet rows stay out of prompts and model inputs.[^oura-ai]
+- **Identify the source clearly.** Ring Data Sync is the OAuth application name. The documentation identifies Oura Ring as a data source and the project as independent.[^oura-brand]
+
+[^oura-access]: [Oura API and MCP Agreement, §§ 4(a)(xi) and 8(c)](https://cloud.ouraring.com/legal/api-agreement). See also the [official export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
+[^oura-consent]: [Oura API and MCP Agreement, § 5(a)–(g)](https://cloud.ouraring.com/legal/api-agreement) covers consent, disclosure, revocation, and deletion.
+[^oura-use]: [Oura API and MCP Agreement, §§ 4(a)(vi)–(viii) and 5(j)–(k)](https://cloud.ouraring.com/legal/api-agreement) covers downstream use, disclosure, and privacy settings.
+[^oura-ai]: [Oura API and MCP Agreement, §§ 4(d) and 6(g)](https://cloud.ouraring.com/legal/api-agreement) covers API data as model input and the prohibition on AI training with user data.
+[^oura-brand]: [Oura API and MCP Agreement, §§ 4(f) and 6(e)](https://cloud.ouraring.com/legal/api-agreement) covers endorsement and branding.
+
+## Project history
+
+- **July 2026** · A private daily Oura export existed by July 2. A Google Sheets migration workbook was prepared later that month.
+- **November 2026** · Production timeouts led to smaller refresh windows, manual backfill and a sync log. A manual recovery run completed after a transient Google error.
+- **December 2026** · This standalone template was started with an official Sandbox demo and a separate personal OAuth path.
