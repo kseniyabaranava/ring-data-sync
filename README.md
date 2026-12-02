@@ -38,9 +38,9 @@ The standard setup runs entirely in Apps Script. For updates shortly after Oura 
 
 ## Start with your full history
 
-You can request a copy of your personal data from **Membership Hub → Export data → Request your data**. Oura says the export can take up to 10 days. You can request it without an active membership. [Oura export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
+After connecting your Oura account, choose **Wellness Sync → Import all available history**. Ring Data Sync scans backward from today to November 2015 in resumable batches and imports whatever the Oura API returns for your account.
 
-**Planned workflow.** Import the archive once to populate the historical dashboard, then use OAuth to sync recent days and the date-range script to fill specific gaps. The archive importer is planned. The current script supports API imports of up to 31 days per run.
+You can also request a personal data archive from **Membership Hub → Export data** to keep your own copy. Importing that archive into Ring Data Sync is planned. [Oura export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
 
 ## What the workbook shows
 
