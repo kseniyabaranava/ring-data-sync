@@ -8,7 +8,7 @@ for (const name of ['Metrics','Code']) vm.runInNewContext(fs.readFileSync('apps-
 
 test('the portable five-year demo is complete and uses separate example cycles', () => {
   const script=fs.readFileSync('apps-script/Code.gs','utf8');
-  const chunks=script.match(/const compressed = \[([\s\S]*?)\]\.join\(''\)/)[1].match(/'[^']+'/g);
+  const chunks=script.match(/const EXAMPLE_FIXTURE = \[([\s\S]*?)\]\.join\(''\)/)[1].match(/'[^']+'/g);
   const [rows,starts]=JSON.parse(zlib.gunzipSync(Buffer.from(chunks.map(x=>x.slice(1,-1)).join(''),'base64')));
   assert.equal(rows.length,1826);
   assert.equal(new Set(rows.map(r=>r[0])).size,1826);
