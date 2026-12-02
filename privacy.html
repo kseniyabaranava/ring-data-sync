@@ -24,15 +24,16 @@
     <p>Effective date: <time datetime="2026-12-01">December 1, 2026</time></p>
 <p>This policy covers the Ring Data Sync template, its Apps Script, and this documentation site.</p>
 <h2>Data and purpose</h2>
-<p>Demo mode uses synthetic data from the Oura API Sandbox. Personal sync requests access to daily sleep, activity and readiness data from the Oura account you authorize. The script uses daily metrics such as sleep duration, sleep score, steps and readiness score to populate your spreadsheet and draw charts. It records operational details such as sync time, date range and result. The script requests access only to the data needed for these features.</p>
+<p>Demo mode uses synthetic data from the Oura API Sandbox. Personal sync requests access to daily sleep, activity, readiness, heart rate, stress and recovery data from the Oura account you authorize. The script uses daily metrics such as sleep duration, sleep score, steps and readiness score to populate your spreadsheet and draw charts. It records operational details such as sync time, date range and result. The script requests access only to the data needed for these features.</p>
 <h2>Where the data goes</h2>
 <p>Google Apps Script sends API and authorization requests to Oura over HTTPS. Google processes those requests on behalf of your installation and stores the resulting metrics in your Google Sheet under your account. OAuth credentials and tokens are kept in the configuration of your Apps Script installation. Access to the spreadsheet and script is governed by your Google sharing settings.</p>
 <p>The integration sends no imported metrics, sync logs or credentials to the project maintainer, GitHub or any maintainer-operated service. The project does not sell personal data or use it for advertising, profiling, or AI training. The documentation site is hosted by GitHub Pages. GitHub may log information such as visitor IP addresses for security. If you contact the maintainer, your email address and message are used to reply and handle your request.</p>
 <h2>Retention and deletion</h2>
+<p>Optional webhooks use an HTTPS receiver operated by the spreadsheet owner. It validates notifications using the Oura application secret and filters the Oura user ID. Its private queue stores the collection and object ID until Apps Script acknowledges processing. The private spreadsheet also stores an index of object IDs and dates for corrections and deletions. Remove the subscriptions and delete the queue and index when retiring the receiver.</p>
 <p>Your imported metrics and sync history remain in your Google Sheet until you remove them. OAuth credentials and tokens remain in your installation until you clear them. To disconnect, disable scheduled sync and revoke the application's access in Oura. Clear the credentials and tokens from Apps Script and delete imported rows and sync history, or delete your copy of the spreadsheet, if you want to remove the data stored in Google. Revoking access stops future imports. It does not erase existing rows. Google manages any applicable Trash, version history and retention settings.</p>
 <h2>Contact</h2>
 <p>For privacy questions or requests, contact <a href="mailto:kseniya.baranava@gmail.com">kseniya.baranava@gmail.com</a>. Please keep credentials and personal health data out of support messages and public issues.</p>
 <p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a> · <a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://ouraring.com/privacy-policy">Oura Privacy Policy</a></p>
-  </main>
+</main>
 </body>
 </html>

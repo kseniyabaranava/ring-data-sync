@@ -4,7 +4,7 @@ Display Name
 Ring Data Sync
 
 Description
-Imports my authorized sleep, activity and readiness metrics into my private Google Sheet for personal tracking and visualization.
+Imports my authorized sleep, activity, readiness, stress and recovery metrics into my private Google Sheet for personal tracking and visualization.
 
 Contact Email
 kseniya.baranava@gmail.com
