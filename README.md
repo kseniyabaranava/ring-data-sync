@@ -36,6 +36,10 @@ To import older data, choose **Import a date range** and enter two dates separat
 
 Live OAuth and scheduled execution of the published version still need end-to-end verification. New setup and automatic historical import are under review.
 
+## Start with your full history
+
+You can request a copy of your archive through Oura Membership Hub. The published script supports manual API imports of up to 31 days at a time. Automatic history scanning is part of the release candidate and is tracked in [issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33). Archive-file import is planned. [Oura export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
+
 ## What you get
 
 - **Dashboard** — recent sleep, steps and readiness trends.
