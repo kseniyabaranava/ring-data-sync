@@ -1,37 +1,36 @@
-Регистрация клиента Oura для Ring Data Sync
+Register an Oura client for Ring Data Sync
 
-Display Name
+Display name
 Ring Data Sync
 
 Description
-Imports my authorized sleep, activity, readiness, stress and recovery metrics into my private Google Sheet for personal tracking and visualization.
+Imports authorized sleep, activity, readiness, stress, and recovery metrics into a private Google Sheet for personal tracking and visualization.
 
-Contact Email
-kseniya.baranava@gmail.com
+Contact email
+Use an email address appropriate for your own Oura application.
 
 Website / Privacy Policy / Terms of Service
-Вставить опубликованные URL страниц index.html, privacy.html и terms.html из одного сайта GitHub Pages.
+Use the published URLs for index.html, privacy.html, and terms.html from the same GitHub Pages site.
 
 Redirect URIs
-Вставить точный адрес, который покажет OAuth2.getRedirectUri() в Apps Script личной копии таблицы.
-Формат: https://script.google.com/macros/d/<SCRIPT_ID>/usercallback
+Use the exact URI returned by OAuth2.getRedirectUri() in the Apps Script project for your private spreadsheet.
+Example: https://script.google.com/macros/d/<SCRIPT_ID>/usercallback
 
 Scopes
-Daily для запланированного набора метрик. Проверить требуемые разрешения каждого эндпойнта при пробной авторизации.
+Match the scopes requested by the Apps Script version you installed. Verify consent and the required endpoint permissions with a private test run.
 
-Перед публикацией
-Добавить на главную ссылку на готовый шаблон и руководство. Сверить текст с реализацией: разрешения, набор полей, содержимое журнала, хранение токенов, отключение и удаление. Проверить доступность страниц без входа, затем проверить, принимает ли их Oura.
+Before publication
+Link the template and guide from the homepage. Check that the documentation matches the permissions, metrics, sync logs, token storage, and disconnect process. Verify that readers can open the public pages without signing in.
 
+Setup screenshots
+1. Oura application setup with published Website, Privacy Policy, and Terms of Service links.
+2. Redirect URI and scopes using a placeholder script ID.
+3. Oura consent screen with the application name and requested scopes.
+4. An example Sync Runs entry and a dashboard from a separate demo spreadsheet.
 
-Скриншоты для инструкции после пробной регистрации
-1. Oura → New Application: поля Website, Privacy Policy и Terms of Service с опубликованными ссылками.
-2. Поле Redirect URIs и выбранный scope Daily. Показать пример адреса с нейтральным SCRIPT_ID.
-3. Экран согласия Oura: название приложения и запрошенный доступ Daily.
-4. Google Sheets → Sync Runs: успешный запуск и дашборд из отдельной демо-таблицы с данными Sandbox.
+Publish sanitized screenshots only. Remove personal records, client secrets, tokens, authorization codes and state, and private spreadsheet or script IDs. Use a demo run in place of a personal Sync Runs screenshot.
 
-Для публикации использовать копии кадров. Удалить из них личные данные, значения Client Secret и токенов, OAuth-код, параметры state и идентификаторы приватных таблиц и скриптов. Скриншот личного Sync Runs заменить демо-кадром.
-
-Источники
+References
 https://cloud.ouraring.com/legal/api-agreement
 https://cloud.ouraring.com/docs/authentication
 https://github.com/googleworkspace/apps-script-oauth2#redirect-uri
