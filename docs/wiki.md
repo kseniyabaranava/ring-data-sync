@@ -109,4 +109,3 @@ Each run merges rows by date before rebuilding the summaries. A late value updat
 - **July 2026** · A private daily Oura export existed by July 2. A Google Sheets migration workbook was prepared later that month.
 - **November 2026** · Production timeouts led to smaller refresh windows, manual backfill and a sync log. A manual recovery run completed after a transient Google error.
 - **December 2026** · This standalone template was started with an official Sandbox demo and a separate personal OAuth path.
-
