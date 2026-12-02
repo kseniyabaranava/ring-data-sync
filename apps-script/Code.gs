@@ -658,24 +658,8 @@ function updatePeriodViews_(ss, mode) {
       tab.getRange(view.headerRow+1, view.width).setFormula(view.cycleAverage);
       tab.getRange(view.headerRow+1, view.width, tab.getMaxRows()-view.headerRow, 1).setNumberFormat('0.0');
     }
-        // Apply preset widths and heights once so later imports preserve the owner's edits.
-    const layoutKey = 'REPORT_LAYOUT_V3_' + tab.getSheetId();
-    const settings = PropertiesService.getDocumentProperties();
-    if (!settings.getProperty(layoutKey)) {
-      applyPeriodStyle_(tab, view, index);
-      tab.setColumnWidth(1, [84, 150, 61, 64, 48][index]);
-      tab.setColumnWidths(2, view.width - 1, 48);
-      tab.getRange(view.headerRow, 1, 1, view.width)
-        .setTextRotation(0).setWrap(true).setVerticalAlignment('bottom');
-      tab.setRowHeightsForced(view.headerRow, 1, index === 0 ? 100 : 145);
-      if (view.headerRow === 4) {
-        tab.setRowHeight(1, 32);
-        tab.setRowHeight(2, index === 0 ? 290 : 28);
-      }
-      settings.setProperty(layoutKey, '1');
-    }
+    initializePeriodLayout_(tab, view, index);
     styleHeading_(tab, sectionRow, view.width, false);
-    tab.setRowHeight(sectionRow, index === 0 ? 24 : 32);
     for (const [start, width] of view.sections) {
       tab.getRange(sectionRow, start+1, 1, width).merge().setHorizontalAlignment('center');
     }
@@ -684,10 +668,29 @@ function updatePeriodViews_(ss, mode) {
   }
 }
 
+// Apply the template once so subsequent imports preserve owner-adjusted dimensions.
+function initializePeriodLayout_(tab, view, index) {
+  const key = 'REPORT_LAYOUT_V3_' + tab.getSheetId();
+  const settings = PropertiesService.getDocumentProperties();
+  if (settings.getProperty(key)) return;
+  applyPeriodStyle_(tab, view, index);
+  tab.setColumnWidth(1, [84, 150, 61, 64, 48][index]);
+  tab.setColumnWidths(2, view.width - 1, 48);
+  tab.getRange(view.headerRow, 1, 1, view.width)
+    .setTextRotation(0).setWrap(true).setVerticalAlignment('bottom');
+  tab.setRowHeightsForced(view.headerRow, 1, index === 0 ? 100 : 145);
+  tab.setRowHeight(view.headerRow - 1, index === 0 ? 24 : 32);
+  if (index === 0) {
+    tab.setRowHeight(1, 32);
+    tab.setRowHeight(2, 290);
+  }
+  settings.setProperty(key, '1');
+}
+
 function applyPeriodStyle_(tab, view, index) {
   const layout = PERIOD_LAYOUTS[index];
   tab.setFrozenRows(index === 0 ? 1 : view.headerRow);
-  tab.setFrozenColumns(layout.frozen);
+  tab.setFrozenColumns(index === 0 ? 0 : layout.frozen);
   tab.setHiddenGridlines(false);
 
   (index === 0 ? [layout.rows[0], layout.rows[0], layout.rows[0], ...layout.rows] : index >= 2 ? layout.rows.filter((_, row) => row !== 1 && row !== 2) : layout.rows).forEach((columns, row) => {
