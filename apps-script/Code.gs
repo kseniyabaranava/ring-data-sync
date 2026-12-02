@@ -114,7 +114,7 @@ function importHistoryBatch() {
     while (end > HISTORY_FLOOR && Date.now() - started < 150000) {
       const candidate = shiftDay_(end, -Number(props.getProperty('HISTORY_DAYS') || 31));
       const first = candidate < HISTORY_FLOOR ? HISTORY_FLOOR : candidate;
-      sync_('personal', first, end, null, true);
+      if (sync_('personal', first, end, null, true) === false) return;
       props.setProperty('HISTORY_END', first);
       props.deleteProperty('HISTORY_FAILURES');
       props.deleteProperty('HISTORY_DAYS');
@@ -277,7 +277,11 @@ function fetchPages_(base, token, collection, select) {
 
 function sync_(mode, first, end, replaceRange, history) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  if (history) {
+    if (!lock.tryLock(1000)) return false;
+  } else {
+    lock.waitLock(10000);
+  }
   try {
     const properties = PropertiesService.getScriptProperties();
     const sheet = getSpreadsheet_();
