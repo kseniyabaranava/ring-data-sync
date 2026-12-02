@@ -4,6 +4,9 @@ about: Report unexpected behavior in Ring Data Sync
 labels: bug
 ---
 
+## Requirements
+Link the affected [requirement ID](https://github.com/kseniyabaranava/ring-data-sync/blob/main/docs/requirements-and-verification.md) and note any requirement change.
+
 ## Affected version and parent issue
 Commit or version:
 Parent task or feature: #…

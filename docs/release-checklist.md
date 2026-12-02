@@ -47,3 +47,5 @@ Record PASS, FAIL, BLOCKED or N/A per check, with an evidence link and any resid
 - Close verified issues only after the release decision. Move unfinished work and deferred fixes to their actual roadmap status with a follow-up issue. Publish synthetic evidence only.
 
 Record the tested commit, test counts by status, fixed bugs, remaining risks, and release decision in a dated test report. See [Test run 02](test-run-cutover.md) for an example.
+
+Add each tested candidate SHA to the [release candidate log](release-candidates.md). Record the final QA decision against the exact release SHA and link the sign-off from the GitHub release notes after publishing.
