@@ -1509,13 +1509,21 @@ function writeSourceCharts_(ss,rows,example) {
   if(!rows.length)return;
   const cycleTab=ss.getSheetByName(example?SAMPLE_TAB:'Cycle inputs');
   const starts=cycleTab.getLastRow()>1?cycleTab.getRange(2,example?20:1,cycleTab.getLastRow()-1,1)
-    .getDisplayValues().flat().filter(validDay_).sort():[];
+    .getValues().flat().map(value => value instanceof Date
+      ? Utilities.formatDate(value, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd') : value)
+    .filter(validDay_).sort():[];
   const daily=scoreSeries_(rows,starts), weeks=weeklyScores_(daily);
   const helpers=ss.getSheetByName('Chart data')||ss.insertSheet('Chart data');
   const dailyPage=ss.getSheetByName('Daily charts per year')||ss.insertSheet('Daily charts per year');
   const weeklyPage=ss.getSheetByName('Weekly charts per year')||ss.insertSheet('Weekly charts per year');
   const years=[...new Set(rows.map(r=>r[0].slice(0,4)))].sort().reverse();
-  const jobs=[{tab:ss.getSheetByName('Day view'),row:2,title:'Daily balance · latest 31 days',data:daily.slice(-31),width:945,height:282}];
+  const dayView = ss.getSheetByName('Day view');
+  // The chart and title span the table, so column A scrolls with the report.
+  dayView.setFrozenColumns(0);
+  const title = dayView.getRange(1, 1, 1, 19);
+  if (!title.isPartOfMerge()) title.merge();
+  title.setWrap(false);
+  const jobs=[{tab:dayView,row:2,title:'Daily balance · latest 31 days',data:daily.slice(-31),width:945,height:282}];
   const source=example?'Fictional example':'Oura';
   for(const [index,year] of years.entries()){
     for(const [tab,data,width,weekly] of [[dailyPage,daily,8840,false],[weeklyPage,weeks,1300,true]]){
@@ -1558,9 +1566,10 @@ function writeSourceCharts_(ss,rows,example) {
       present.forEach((k,i)=>{series[i]={type:k<4?'area':'line',color:colors[k],lineWidth:k<4?0:2,pointSize:0};});
       const built=chart.setChartType(Charts.ChartType.COMBO).addRange(range).setNumHeaders(1)
         .setPosition(j.row,1,0,0).setOption('title',j.title)
-        .setOption('subtitle','Sleep · blue     Activity · teal     Readiness · orange'+(j.weekly?'':'     |     Pink · cycle start     Lavender · possible PMS'))
+        .setOption('subtitle','Sleep · blue     Activity · teal     Readiness · orange'+(j.weekly ? '' : starts.length ? '     |     Pink · cycle start     Lavender · possible PMS' : '     |     Add cycle start dates in Cycle inputs'))
         .setOption('width',j.width).setOption('height',j.height).setOption('series',series)
-        .setOption('curveType','function').setOption('interpolateNulls',false)
+        // Native curve smoothing can overshoot the score scale and clip the line at ±2.
+        .setOption('curveType','none').setOption('interpolateNulls',false)
         .setOption('legend',{position:'none'}).setOption('vAxis',{ticks:[-2,-1,0,1,2],viewWindow:{min:-2,max:2}})
         .setOption('hAxis',{slantedText:true,slantedTextAngle:90,showTextEvery:1}).build();
       if(existing[i])tab.updateChart(built);else tab.insertChart(built);
