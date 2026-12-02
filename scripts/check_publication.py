@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check repository content without printing potentially sensitive matches."""
 
+from hashlib import sha256
 from pathlib import Path
 import re
 import subprocess
@@ -13,7 +14,9 @@ CONTACT_FILES = {
     "index.html", "privacy.html", "terms.html", "oura-registration.txt",
     "scripts/check_publication.py",
 }
-REVIEWED_ASSETS = {"docs/evidence/daily-balance-synthetic.svg"}
+REVIEWED_ASSETS = {
+    "docs/evidence/daily-balance-synthetic.svg": "221df2ce8f2a254e22720c016419ad0f24774ff86d196d426d07ed5378eedb3c",
+}
 PRIVATE_FILE = re.compile(
     r"(?i)(?:^|/)(?:\.env(?:\.[^/]+)?|\.clasp\.json|credentials?\.json|"
     r"(?:raw|private|exports?)(?:/|$))|\.(?:pem|p12|pfx|key)$"
@@ -50,7 +53,7 @@ def nul_paths(data):
 def scan(path, data):
     if PRIVATE_FILE.search(path):
         yield "private or credential filename"
-    if path not in REVIEWED_ASSETS and (ASSET.search(path) or b"\0" in data):
+    if (ASSET.search(path) or b"\0" in data) and REVIEWED_ASSETS.get(path) != sha256(data).hexdigest():
         yield "asset requires manual privacy review"
     body = data.decode("utf-8", errors="replace")
     if any(email != PUBLIC_EMAIL or path not in CONTACT_FILES for email in EMAIL.findall(body)):
