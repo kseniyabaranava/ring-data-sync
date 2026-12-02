@@ -14,11 +14,11 @@ For each linked GitHub file, open it and click **Raw**. Press **Ctrl+A** (Window
 
 **Optional file:** Add [Webhooks.gs](../apps-script/Webhooks.gs) only if you follow the [webhook setup](webhooks.md). Standard polling does not require it.
 
-## 2. Try sample data (optional)
+## 2. Optional Sandbox walkthrough in a separate workbook
 
-In a separate demo spreadsheet, select **Wellness Sync → Run demo**. Review and approve Google access if you choose to proceed. Check **Sync Runs** for OK. Inspect the Sandbox responses in **Raw Data from Oura** and the fictional 2022–2026 data in **Example data**. The report tabs and charts use the fictional dataset. Run the demo twice and check that the daily report contains one row per date. For personal sync, create a separate spreadsheet and repeat step 1 without running the demo.
+In a separate demo spreadsheet, select **Wellness Sync → Run demo**. Review and approve Google access if you choose to proceed. Check **Sync Runs** for OK. Inspect the Sandbox responses in **Raw Data from Oura** and the fictional 2022–2026 data in **Example data**. The report tabs and charts use the fictional dataset. Run the demo twice and check that the daily report contains one row per date. For personal sync, use one clean private spreadsheet. In that workbook, go straight from installation to **Connect personal account**. **Run demo** activates Sandbox mode for its own workbook.
 
-## 3. Connect Oura
+## 3. Connect Oura in your private workbook
 
 1. Select **Wellness Sync → Connect personal account**. Review Google's requested access to the bound spreadsheet, external requests, triggers, dialogs and email sending. Google may show an unverified-app notice for this private installation. Review the script and permissions before deciding whether to continue.
 2. Copy the redirect URI displayed by the script. Open [Oura API Applications](https://cloud.ouraring.com/oauth/applications) and register your own application. Use your own contact details and publicly accessible URLs that describe your application. Preserve any other redirect addresses you still use. See [Oura registration notes](../oura-registration.txt).
@@ -44,9 +44,9 @@ The URLs above are placeholders, not links to paste into the form. If you do not
 ## 4. Import your data
 
 1. Choose **Wellness Sync → Sync the last four days** for a quick first check.
-2. Open Sync Runs and look for OK. Check Start here and Raw Data from Oura.
-3. Choose **Import all available history** to retrieve older records. History is scanned back to November 2015 in resumable windows. A pause preserves the cursor; the same menu command resumes it.
-4. Once personal import succeeds, choose **Enable 30-minute personal sync**. The spreadsheet can be closed. If a history import is active and a manual sync is blocked, pause history, refresh the reports, then resume history. Verify the schedule rather than assuming it ran.
+2. Open **Sync Runs** and look for **OK**. If the import is empty, the reports may still show the fictional example. After the first import with records, wait for the background chart build and check **Start here → Report source** for **Raw Data from Oura**. Open **Day view** and the two chart tabs to confirm they show the personal source.
+3. Choose **Import all available history** to retrieve older records. History is scanned back to the configured November 2015 boundary in resumable windows, including windows with no available records. Check **Sync Runs** for progress. To pause, choose **Pause history import**. Choose **Import all available history** again to resume at the saved cursor.
+4. Once personal import succeeds, choose **Enable 30-minute personal sync**. The spreadsheet can be closed. If a history import is active and a manual sync is blocked, pause history, refresh the reports, then resume history. To verify, close the spreadsheet tab and later check **Apps Script → Executions** for a completed time-driven `pollPersonalOura` run, then confirm **OK** in **Sync Runs**.
 
 ## 5. Maintain or disconnect
 
@@ -60,6 +60,8 @@ Live acceptance for this release is tracked in [issue #33](https://github.com/ks
 | --- | --- |
 | Wellness Sync menu is missing | Save all script files, check the manifest and reload the spreadsheet. |
 | Google shows a file-not-found page after Oura consent | Check that the generated redirect URI matches the registered URI exactly. Use the Google account that owns the spreadsheet; a browser profile signed into only that account can help diagnose an account mismatch. See [issue #8](https://github.com/kseniyabaranava/ring-data-sync/issues/8). |
+| `OAuth2 is not defined` | Reopen the Apps Script editor, paste and save the manifest from the same commit, and verify **OAuth2** appears under **Libraries**. Reload the sheet and repeat the Google consent step if prompted. |
+| `400 invalid_request` / `Invalid Token` before Oura consent | Verify that `OURA_CLIENT_ID` actually contains the Client ID from the Oura Developer Portal. Check the callback URI and generate a fresh authorization link. |
 | Invalid time zone | Check **File → Settings** in the spreadsheet and save a valid time zone. |
 | HTTP 401 or 403 | Check the Client ID and Client Secret in Script properties, the requested Oura permissions and consent. Reconnect if appropriate. |
 | No data or import error | Check **Sync Runs** for the result and date range. An empty date range may contain no available records. |
