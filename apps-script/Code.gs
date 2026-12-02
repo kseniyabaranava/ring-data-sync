@@ -1011,6 +1011,29 @@ function weeklyScores_(daily) {
   return [...groups].map(([d,cols])=>[d,'','','','',...cols.map(c=>c.length?c.reduce((a,b)=>a+b,0)/c.length:'')]);
 }
 
+const CHART_STEPS_PER_INTERVAL = 6;
+
+// Sample bounded ease-in/ease-out transitions. Missing observations remain gaps.
+function smoothChartRows_(rows) {
+  const result = [];
+  rows.forEach((row, index) => {
+    result.push(row);
+    const next = rows[index + 1];
+    if (!next) return;
+    for (let step = 1; step < CHART_STEPS_PER_INTERVAL; step++) {
+      const t = step / CHART_STEPS_PER_INTERVAL;
+      const weight = t * t * (3 - 2 * t);
+      const shading = (t < 0.5 ? row : next).slice(1, 5);
+      const scores = row.slice(5).map((value, series) => {
+        const end = next[series + 5];
+        return Number.isFinite(value) && Number.isFinite(end) ? value + (end - value) * weight : '';
+      });
+      result.push(['', ...shading, ...scores]);
+    }
+  });
+  return result;
+}
+
 function writeSourceCharts_(ss,rows,example) {
   if(!rows.length)return;
   const cycleTab=ss.getSheetByName(example?SAMPLE_TAB:'Cycle inputs');
@@ -1048,7 +1071,8 @@ function writeSourceCharts_(ss,rows,example) {
   const grid=[];
   for(const job of jobs){
     job.start=grid.length+1;
-    grid.push(header,...job.data.map(row=>{
+    grid.push(header,...smoothChartRows_(job.data).map(row=>{
+      if (!row[0]) return ['\u200b', ...row.slice(1)];
       const date=new Date(row[0]+'T00:00:00Z');
       const month=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][date.getUTCMonth()];
       return [date.getUTCDate()+' '+month,...row.slice(1)];
@@ -1077,7 +1101,7 @@ function writeSourceCharts_(ss,rows,example) {
         // Native curve smoothing can overshoot the score scale and clip the line at ±2.
         .setOption('curveType','none').setOption('interpolateNulls',false)
         .setOption('legend',{position:'none'}).setOption('vAxis',{ticks:[-2,-1,0,1,2],viewWindow:{min:-2,max:2}})
-        .setOption('hAxis',{slantedText:true,slantedTextAngle:90,showTextEvery:1}).build();
+        .setOption('hAxis',{slantedText:true,slantedTextAngle:90,showTextEvery:CHART_STEPS_PER_INTERVAL}).build();
       if(existing[i])tab.updateChart(built);else tab.insertChart(built);
     });
     existing.slice(planned.length).forEach(c=>tab.removeChart(c));
