@@ -187,3 +187,69 @@ test('correcting a cycle start moves its shading and repeated starts do not chan
   assert.deepEqual(Array.from(corrected[14]), [2, -2, '', '']);
   assert.ok(corrected.every(row => row[2] === '' && row[3] === ''));
 });
+
+test('smoothed chart transitions are bounded and preserve dates, gaps and cycle bands', () => {
+  const left = ['2025-01-01', '', '', 2, -2, -2, 1, ''];
+  const right = ['2025-01-02', 2, -2, '', '', 2, '', 1];
+  const rows = ctx.smoothChartRows_([left, right]);
+  assert.equal(rows.length, 7);
+  assert.equal(rows[0], left);
+  assert.equal(rows[6], right);
+  assert.ok(rows.slice(1, -1).every(row => row[0] === '' && row[6] === '' && row[7] === ''));
+  assert.ok(rows.every((row, i) => row[5] >= -2 && row[5] <= 2 && (!i || row[5] > rows[i - 1][5])));
+  assert.ok(rows[1][5] - rows[0][5] < rows[3][5] - rows[2][5]);
+  assert.deepEqual(Array.from(rows[2].slice(1, 5)), ['', '', 2, -2]);
+  assert.deepEqual(Array.from(rows[3].slice(1, 5)), [2, -2, '', '']);
+});
+
+test('every chart page renders interpolated points with the agreed axis and date settings', () => {
+  const nameToTab = new Map();
+  const chartOptions = new Map();
+  let grid;
+  const range = {
+    breakApart: () => range, merge: () => range, setValue: () => range,
+    setWrap: () => range, isPartOfMerge: () => false, setNumberFormat: () => range,
+    setValues: values => { grid = values; },
+  };
+  function getSheetByName(name) {
+    if (!nameToTab.has(name)) nameToTab.set(name, {
+      getRange: () => range, getLastRow: () => 1,
+      getMaxRows: () => 10000, getMaxColumns: () => 100,
+      setFrozenColumns: count => assert.equal(count, 0), setHiddenGridlines() {},
+      getCharts: () => [], insertChart: options => chartOptions.set(name, options),
+      isSheetHidden: () => true,
+      newChart() {
+        const options = {};
+        return {
+          setChartType() { return this; }, addRange() { return this; },
+          setNumHeaders() { return this; }, setPosition() { return this; },
+          setOption(key, value) { options[key] = value; return this; },
+          build: () => options,
+        };
+      },
+    });
+    return nameToTab.get(name);
+  }
+  ctx.Charts = {ChartType: {COMBO: 'COMBO'}};
+  const realStyleHeading = ctx.styleHeading_;
+  ctx.styleHeading_ = () => {};
+  try {
+    const rows = Array.from({length: 31}, (_, i) =>
+      ['2025-01-' + String(i + 1).padStart(2, '0'), '', i % 2 ? 80 : 90, '', 80, 80]);
+    ctx.writeSourceCharts_({getSheetByName}, rows, false);
+  } finally {
+    ctx.styleHeading_ = realStyleHeading;
+  }
+  assert.deepEqual([...chartOptions.keys()], ['Day view', 'Daily charts per year', 'Weekly charts per year']);
+  for (const options of chartOptions.values()) {
+    assert.equal(options.vAxis.viewWindow.min, -2);
+    assert.equal(options.vAxis.viewWindow.max, 2);
+    assert.equal(options.interpolateNulls, false);
+    assert.equal(options.curveType, 'none'); // Smoothing is in chart data, so native clipping stays disabled.
+    assert.equal(options.hAxis.showTextEvery, 6);
+  }
+  assert.equal(grid[1][0], '1 Jan');
+  assert.equal(grid[7][0], '2 Jan');
+  assert.equal(grid[181][0], '31 Jan');
+  assert.ok(grid.some(row => row[0] === '\u200b' && Number.isFinite(row[5]) && !Number.isInteger(row[5])));
+});
