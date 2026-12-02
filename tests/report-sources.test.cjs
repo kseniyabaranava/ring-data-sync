@@ -129,3 +129,61 @@ test('report formats and conditional shading cover the agreed metrics', () => {
   assert.deepEqual(Array.from(ctx.stressRules_(14, 5), ([, color]) => color),
     ['#b7e0b7', '#dbedbf', '#ffeaa5', '#ffc693', '#f4adad']);
 });
+
+test('chart worker retries after failure and finishes with the latest saved rows', () => {
+  const values = new Map([['PENDING_CHART_SOURCE', 'raw'], ['PENDING_HISTORY_REPORTS', 'true']]);
+  const raw = [['2025-01-01', 7], ['2025-01-02', 8]];
+  let daily = raw.slice(1);
+  let rebuilds = 0;
+  let chartAttempts = 0;
+  let deleted = 0;
+  const trigger = {getHandlerFunction: () => 'finishSourceCharts'};
+  const sandbox = {
+    PropertiesService: {getScriptProperties: () => ({
+      getProperty: key => values.get(key),
+      deleteProperty: key => values.delete(key),
+    })},
+    LockService: {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})},
+    SpreadsheetApp: {flush() {}},
+    ScriptApp: {getProjectTriggers: () => [trigger], deleteTrigger: () => deleted++},
+  };
+  vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), sandbox);
+  sandbox.getSpreadsheet_ = () => ({getSheetByName: name => name});
+  sandbox.readSourceRows_ = name => name === 'Daily' ? daily : raw;
+  sandbox.buildSourceReports_ = () => {
+    daily = raw.slice();
+    rebuilds++;
+    values.delete('PENDING_HISTORY_REPORTS');
+  };
+  sandbox.writeSourceCharts_ = (_, rows, example) => {
+    assert.equal(example, false);
+    assert.deepEqual(rows, raw);
+    if (++chartAttempts === 1) throw Error('Chart update interrupted');
+  };
+  sandbox.finalizeReportPages_ = (_, rows, source) => {
+    assert.deepEqual(rows, raw);
+    assert.equal(source, 'raw');
+  };
+  assert.throws(() => sandbox.finishSourceCharts(), /interrupted/);
+  assert.equal(values.get('PENDING_CHART_SOURCE'), 'raw');
+  assert.equal(deleted, 0);
+  sandbox.finishSourceCharts();
+  assert.equal(rebuilds, 1);
+  assert.equal(chartAttempts, 2);
+  assert.equal(values.has('PENDING_CHART_SOURCE'), false);
+  assert.equal(deleted, 1);
+});
+
+test('correcting a cycle start moves its shading and repeated starts do not change it', () => {
+  const rows = [['2025-01-01'], ['2025-01-31']];
+  const chart = starts => ctx.scoreSeries_(rows, starts).map(row => row.slice(1, 5));
+  const noStarts = chart([]);
+  const original = chart(['2025-01-10']);
+  const corrected = chart(['2025-01-11']);
+  assert.ok(noStarts.every(row => row.every(value => value === '')));
+  assert.deepEqual(chart(['2025-01-10', '2025-01-10']), original);
+  assert.deepEqual(Array.from(original[9]), [2, -2, '', '']);
+  assert.deepEqual(Array.from(corrected[9]), ['', '', '', '']);
+  assert.deepEqual(Array.from(corrected[14]), [2, -2, '', '']);
+  assert.ok(corrected.every(row => row[2] === '' && row[3] === ''));
+});
