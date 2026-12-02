@@ -16,7 +16,7 @@ Follow the [owner setup guide](setup.md) for the manual steps and the Google and
 | **Day, Week, Month, Quarter and Year views** | Period reports built from the active source |
 | **Daily and weekly charts per year** | Sleep, activity and readiness relative to prior observations. The daily report also shows the latest 31 days. |
 
-During the first personal import the reports use the fictional example. After the history scan completes, the script rebuilds them from the imported rows and checks report keys and chart counts.
+The first personal batch with Oura rows replaces the fictional example in the reports. The background refresh reads the latest imported rows as history arrives and checks report keys and chart counts.
 
 ## Sync alerts (planned)
 
