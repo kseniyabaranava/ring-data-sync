@@ -85,14 +85,8 @@ test('fresh reports apply preset dimensions once and refreshes preserve owner ed
   const views = ctx.periodViews_('TODAY()');
   views.forEach((view, index) => {
     const calls = [];
-    const range = {
-      setTextRotation: rotation => { assert.equal(rotation, 0); return range; },
-      setWrap: wrap => { assert.equal(wrap, true); return range; },
-      setVerticalAlignment: alignment => assert.equal(alignment, 'bottom'),
-    };
     const tab = {
       getSheetId: () => index,
-      getRange: (...args) => { assert.deepEqual(args, [view.headerRow, 1, 1, view.width]); return range; },
       setColumnWidth: (...args) => calls.push(['column', ...args]),
       setColumnWidths: (...args) => calls.push(['columns', ...args]),
       setRowHeightsForced: (...args) => calls.push(['header', ...args]),
@@ -101,7 +95,7 @@ test('fresh reports apply preset dimensions once and refreshes preserve owner ed
     sandbox.initializePeriodLayout_(tab, view, index);
     assert.deepEqual(calls, [
       ['column', 1, widths[index]], ['columns', 2, view.width - 1, 48],
-      ['header', view.headerRow, 1, index === 0 ? 100 : 145],
+      ['header', view.headerRow, 1, 145],
       ['row', view.headerRow - 1, index === 0 ? 24 : 32],
       ...(index === 0 ? [['row', 1, 32], ['row', 2, 290]] : []),
     ]);
@@ -252,4 +246,22 @@ test('every chart page renders interpolated points with the agreed axis and date
   assert.equal(grid[7][0], '2 Jan');
   assert.equal(grid[181][0], '31 Jan');
   assert.ok(grid.some(row => row[0] === '\u200b' && Number.isFinite(row[5]) && !Number.isInteger(row[5])));
+});
+
+test('metric headers use a 90 degree rotation and section labels stay horizontal', () => {
+  const rotations = [];
+  const wraps = [];
+  const range = new Proxy({}, {get(_, method) {
+    return value => {
+      if (method === 'setTextRotation') rotations.push(value);
+      if (method === 'setWrapStrategy') wraps.push(value);
+      return range;
+    };
+  }});
+  ctx.SpreadsheetApp = {WrapStrategy: {CLIP: 'CLIP', WRAP: 'WRAP'}};
+  const tab = {getRange: () => range, setRowHeight() {}};
+  ctx.styleHeading_(tab, 4, 19, true);
+  ctx.styleHeading_(tab, 3, 19, false, true);
+  assert.deepEqual(rotations, [90, 0]);
+  assert.deepEqual(wraps, ['CLIP', 'WRAP']);
 });

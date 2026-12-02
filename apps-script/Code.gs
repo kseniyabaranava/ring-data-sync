@@ -683,9 +683,7 @@ function initializePeriodLayout_(tab, view, index) {
   applyPeriodStyle_(tab, view, index);
   tab.setColumnWidth(1, [84, 150, 61, 64, 48][index]);
   tab.setColumnWidths(2, view.width - 1, 48);
-  tab.getRange(view.headerRow, 1, 1, view.width)
-    .setTextRotation(0).setWrap(true).setVerticalAlignment('bottom');
-  tab.setRowHeightsForced(view.headerRow, 1, index === 0 ? 100 : 145);
+  tab.setRowHeightsForced(view.headerRow, 1, 145);
   tab.setRowHeight(view.headerRow - 1, index === 0 ? 24 : 32);
   if (index === 0) {
     tab.setRowHeight(1, 32);
