@@ -45,3 +45,5 @@ Record PASS, FAIL, BLOCKED or N/A per check, with an evidence link and any resid
 - Update the acceptance issue and linked bugs with the observed result, public-safe evidence and remaining risk. Keep live checks that are pending visible, including the owner and the next verification step.
 - After acceptance, merge in dependency order, tag the resulting main commit and verify the tag workflow. Link the release and its workflow run from the acceptance issue and the shipped work items.
 - Close verified issues only after the release decision. Move unfinished work and deferred fixes to their actual roadmap status with a follow-up issue. Publish synthetic evidence only.
+
+Record the tested commit, test counts by status, fixed bugs, remaining risks, and release decision in a dated test report. See [Test run 02](test-run-cutover.md) for an example.
