@@ -56,3 +56,18 @@ test('period HR averages the daily minimum, mean and maximum independently', () 
   const rows = values.map((hr, i) => ['2024-01-0' + (i+1), ...Array(13).fill(''), ...hr, '']);
   for (const periods of sandbox.summarize_(rows)) assert.deepEqual(plain(periods[0].slice(-3)), [55, 77.5, 95]);
 });
+
+test('each report period keeps real zeros and excludes missing observations across New Year', () => {
+  const rows = [
+    ['2024-12-29', 8, 80, 6000],
+    ['2024-12-30', 6, 70, 0],
+    ['2024-12-31', '', '', ''],
+    ['2025-01-01', 9, 90, 9000],
+    ['2025-01-02', '', '', ''],
+  ];
+  const [week, month, quarter, year] = plain(sandbox.summarize_(rows));
+  assert.deepEqual(week.map(row => [row[0], row[3]]), [['2024-12-30', 4500], ['2024-12-23', 6000]]);
+  assert.deepEqual(month.map(row => [row[0], row[3]]), [['2025-01', 9000], ['2024-12', 3000]]);
+  assert.deepEqual(quarter.map(row => [row[0], row[3]]), [['2025-Q1', 9000], ['2024-Q4', 3000]]);
+  assert.deepEqual(year.map(row => [row[0], row[3]]), [['2025', 9000], ['2024', 3000]]);
+});
