@@ -636,6 +636,10 @@ function updatePeriodViews_(ss, mode) {
       tab.getRange(1, view.width+1, view.headerRow + (index === 1 ? 1 : 0), 20-view.width).clear();
     }
     if (index === 0 && tab.getRange('A1').getValue() === 'Date') tab.insertRowBefore(1);
+    // Period reports start at their metric sections. Preserve the existing formula row addresses.
+    if (index >= 2 && (!tab.isRowHiddenByUser(1) || !tab.isRowHiddenByUser(2))) {
+      tab.hideRows(1, 2);
+    }
     const sectionRow = view.headerRow - 1;
     tab.getRange(sectionRow, 1, 1, view.width).getMergedRanges().forEach(range => range.breakApart());
     if (view.cycleAverage && tab.getRange('N5').getFormula() === view.cycleAverage) tab.getRange('N5').clearContent();
