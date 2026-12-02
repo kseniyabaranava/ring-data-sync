@@ -417,7 +417,7 @@ function refreshSourceReports() {
     const day=ss.getSheetByName('Day view');
     if (target && data && years && day && readSourceRows_(target).length &&
         JSON.stringify(readSourceRows_(target))===JSON.stringify(readSourceRows_(data)) &&
-        years.getRange('A5').getDisplayValue() && day.getRange('A4').getValue()==='Date') {
+        years.getRange('A2').getValue()==='Year' && years.getRange('A3').getDisplayValue() && day.getRange('A4').getValue()==='Date') {
       queueChartBuild_(ss,source);
     } else buildSourceReports_(ss,raw,source);
   } finally { lock.releaseLock(); }
@@ -479,7 +479,7 @@ function finalizeReportPages_(ss,rows,source) {
   const views = ['Day view','Week view','Month view','Quarter view','Year view'];
   const periods = summarize_(rows);
   const counts = [rows.length, ...periods.map(group => group.length)];
-  const firstRows = [5,4,5,5,5];
+  const firstRows = [5,4,3,3,3];
   views.forEach((name,i) => {
     const tab = ss.getSheetByName(name);
     const keys = tab.getRange(firstRows[i],1,counts[i]+1,1).getDisplayValues().flat().filter(Boolean);
@@ -531,10 +531,8 @@ function periodViews_(anchor) {
     const headers = [key, ...columns.map(name => daily ? name : name + ' avg')];
     if (!daily) headers.push('Days with data', ...columns.map(name => name + ' days'), 'First observed', 'Last observed');
     headers.push(...(daily ? [...DAILY_EXTRA, 'Cycle day'] : PERIOD_EXTRA.map(name => name + ' avg')));
-    const headerRow = weekly ? 2 : 4;
-    const rows = daily ? [[...Array(10).fill(''), 'Readiness and heart rate']] : [[source.toUpperCase() + ' ANALYSIS']];
-    if (daily) rows.splice(0, 1, ['Daily observations'], [''], ['']);
-    if (!daily && !weekly) rows.push(['Oura observations · averages use recorded days only.'], ['']);
+    const headerRow = daily ? 4 : 2;
+    const rows = daily ? [['Daily observations'], [''], ['']] : [[]];
     rows.push(headers);
     const dateValues = 'ARRAYFORMULA(IFERROR(DATEVALUE(Daily!A2:A),0))';
     if (weekly) {
@@ -627,6 +625,10 @@ function updatePeriodViews_(ss, mode) {
         cell.replace(/'Cycle inputs'!A2:A/g, "'Example data'!T2:T") : cell));
       if (view.cycleAverage) view.cycleAverage = view.cycleAverage.replace(/'Cycle inputs'!A2:A/g, "'Example data'!T2:T");
     }
+    if (index >= 2 && /^(MONTHLY|QUARTERLY|YEARLY) ANALYSIS$/.test(tab.getRange('A1').getValue()) &&
+        String(tab.getRange('A2').getValue()).startsWith('Oura observations')) {
+      tab.deleteRows(1, 2);
+    }
     removeLegacyCalorieColumns_(tab, view.headerRow);
     const sourceTab = ss.getSheetByName(['Daily', ...PERIODS][index]);
     const needed = sourceTab.getLastRow() + view.rows.length;
@@ -636,10 +638,6 @@ function updatePeriodViews_(ss, mode) {
       tab.getRange(1, view.width+1, view.headerRow + (index === 1 ? 1 : 0), 20-view.width).clear();
     }
     if (index === 0 && tab.getRange('A1').getValue() === 'Date') tab.insertRowBefore(1);
-    // Period reports start at their metric sections. Preserve the existing formula row addresses.
-    if (index >= 2 && (!tab.isRowHiddenByUser(1) || !tab.isRowHiddenByUser(2))) {
-      tab.hideRows(1, 2);
-    }
     const sectionRow = view.headerRow - 1;
     tab.getRange(sectionRow, 1, 1, view.width).getMergedRanges().forEach(range => range.breakApart());
     if (view.cycleAverage && tab.getRange('N5').getFormula() === view.cycleAverage) tab.getRange('N5').clearContent();
@@ -679,7 +677,7 @@ function applyPeriodStyle_(tab, view, index) {
   tab.setFrozenColumns(layout.frozen);
   tab.setHiddenGridlines(false);
 
-  (index === 0 ? [layout.rows[0], layout.rows[0], layout.rows[0], ...layout.rows] : layout.rows).forEach((columns, row) => {
+  (index === 0 ? [layout.rows[0], layout.rows[0], layout.rows[0], ...layout.rows] : index >= 2 ? layout.rows.filter((_, row) => row !== 1 && row !== 2) : layout.rows).forEach((columns, row) => {
     const height = row === view.headerRow ? tab.getMaxRows() - row : 1;
     view.order.forEach((source, column) => {
       const styleIndex = columns[source] ?? (row < view.headerRow ? 1 : 4);
@@ -696,7 +694,7 @@ function applyPeriodStyle_(tab, view, index) {
   if (view.headerRow > 1) styleHeading_(tab, 1, view.width, false);
   styleHeading_(tab, view.headerRow, view.width, true);
   const rules = layout.rules.filter(([, formula]) => !formula.includes('$J') || view.order.includes(9)).map(([column, formula, color]) =>
-    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(viewRule_(index === 0 ? formula.replace(/(\$[A-Z])2/g, (_, col) => col + (view.headerRow+1)) : formula, view.order))
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(viewRule_(index === 0 ? formula.replace(/(\$[A-Z])2/g, (_, col) => col + (view.headerRow+1)) : index >= 2 ? formula.replace(/(\$[A-Z])5\b/g, (_, col) => col + '3') : formula, view.order))
       .setBackground(color)
       .setRanges([tab.getRange(view.headerRow+1, view.order.indexOf(column)+1, tab.getMaxRows()-view.headerRow, 1)])
       .build());
