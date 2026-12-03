@@ -10,7 +10,8 @@ Contact email
 Use an email address appropriate for your own Oura application.
 
 Website / Privacy Policy / Terms of Service
-Use publicly accessible pages that accurately describe your own application. If you do not have a website, you can publish those pages with GitHub Pages. The Ring Data Sync project pages are a reference for the template, not a guarantee of acceptance for your own application. See docs/setup.md for the field-by-field guide.
+Use publicly accessible pages you host and maintain for your own application.
+Ring Data Sync pages are examples only. Do not submit Ring Data Sync URLs or its contact details for your own registration. You are responsible for your pages and Oura registration. See docs/setup.md for the field-by-field guide.
 
 Redirect URIs
 Use the exact URI returned by OAuth2.getRedirectUri() in the Apps Script project for your private spreadsheet.

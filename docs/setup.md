@@ -1,8 +1,18 @@
-# Set up Ring Data Sync
+# Set up Ring Data Sync from scratch
 
-You need a Google account, a desktop browser and, for personal sync, an Oura account with access to the required API permissions. Use a private spreadsheet. Demo and personal installations must be separate.
+This guide starts before you have an Oura developer application. You need a desktop browser, a Google account, an Oura account with API access, and somewhere to publish three application pages. You choose and manage your own hosting. Your spreadsheet stays private.
 
-## 1. Install the script
+If you only want to explore, follow [Try the demo](#try-the-demo-in-a-separate-spreadsheet). It uses the Oura Sandbox and fictional reports.
+
+## 1. Have your own public application pages ready
+
+You are responsible for choosing where to host the pages, publishing them, and keeping their details accurate. Before starting setup, have a publicly accessible website, privacy policy and terms of service for your own application. Check that the three URLs open without signing in.
+
+The [Ring Data Sync repository](https://github.com/kseniyabaranava/ring-data-sync) and its [project pages](../index.html) are examples. **Do not submit Ring Data Sync URLs or its contact details when registering your own Oura application.** The Ring Data Sync maintainer does not host or maintain your pages or handle your registration.
+
+## 2. Create the private spreadsheet and get its redirect URI
+
+Use the same Google account for creating the spreadsheet, saving script settings and opening the callback after Oura consent.
 
 For each linked GitHub file, open it and click **Raw**. Press **Ctrl+A** (Windows/Linux) or **⌘A** (Mac), then copy. In Apps Script, open the matching file, select all existing text, paste the copied contents, and save. Use all files from the same commit.
 
@@ -14,19 +24,14 @@ For each linked GitHub file, open it and click **Raw**. Press **Ctrl+A** (Window
 
 **Optional file:** Add [Webhooks.gs](../apps-script/Webhooks.gs) only if you follow the [webhook setup](webhooks.md). Standard polling does not require it.
 
-## 2. Try sample data (optional)
+With the script installed, choose **Wellness Sync → Connect personal account**. Review the Google consent screen if it appears. The script uses access to work with the spreadsheet, call the Oura API, manage triggers, show dialogs and send optional failure emails. Run the menu command again if Google returns you to the spreadsheet without showing the redirect. If Google asks you to review an unverified script, check the project and requested permissions before deciding whether to continue. When the menu command displays a **Redirect URI**, copy it.
 
-In a separate demo spreadsheet, select **Wellness Sync → Run demo**. Review and approve Google access if you choose to proceed. Check **Sync Runs** for OK. Inspect the Sandbox responses in **Raw Data from Oura** and the fictional 2022–2026 data in **Example data**. The report tabs and charts use the fictional dataset. Run the demo twice and check that the daily report contains one row per date. For personal sync, create a separate spreadsheet and repeat step 1 without running the demo.
+The redirect URI is the address Oura sends your browser back to after you choose whether to grant access. It belongs to this Apps Script project. Generate a new one if you start over in a different spreadsheet.
 
-## 3. Connect Oura
+## 3. Register your application in Oura
 
-1. Select **Wellness Sync → Connect personal account**. Review Google's requested access to the bound spreadsheet, external requests, triggers, dialogs and email sending. Google may show an unverified-app notice for this private installation. Review the script and permissions before deciding whether to continue.
-2. Copy the redirect URI displayed by the script. Open [Oura API Applications](https://cloud.ouraring.com/oauth/applications) and register your own application. Use your own contact details and publicly accessible URLs that describe your application. Preserve any other redirect addresses you still use. See [Oura registration notes](../oura-registration.txt).
-3. Paste the exact redirect URI in Oura. Copy the Client ID and Client Secret.
-4. In Apps Script, open **Project Settings → Script properties**. Click **Add script property**, enter `OURA_CLIENT_ID` as the property name and paste your Client ID as its value. Add a second property named `OURA_CLIENT_SECRET` with your Client Secret as its value. Click **Save script properties**. Never paste the secret into a spreadsheet cell, source file or public issue.
-5. Return to Sheets, select **Connect personal account**, then **Authorize in Oura**. On Oura's consent screen, review and approve Daily, Measured heart rate and Daily stress insights if you want to continue. Google and Oura permissions are separate.
-
-### Oura application fields
+1. Sign in to [Oura API Applications](https://cloud.ouraring.com/oauth/applications) and choose to create an application.
+2. Fill in the form using your public pages and the exact redirect URI from step 2.
 
 | Field | Example |
 | --- | --- |
@@ -39,16 +44,32 @@ In a separate demo spreadsheet, select **Wellness Sync → Run demo**. Review an
 | Redirect URI | `https://script.google.com/macros/d/<SCRIPT_ID>/usercallback`. Paste the exact URI shown by your copy. |
 | Scopes | `daily`, `heartrate`, and `stress`. |
 
-The URLs above are placeholders, not links to paste into the form. If you do not have a website, you can publish your own application information, privacy policy and terms using [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site). The [project website](https://kseniyabaranava.github.io/ring-data-sync/) is a reference for this template; use policy pages that accurately describe your own application. If Oura requires information you cannot provide, ask Oura support before proceeding. You can still run the demo without an Oura application.
+3. Review the Oura API agreement and submit the application if you accept it. Open the saved application and locate its **Client ID** and **Client Secret**. If registration or API access is unavailable, contact Oura support.
 
-## 4. Import your data
+## 4. Store the keys and authorize the connection
+
+1. In your private sheet, choose **Extensions → Apps Script → Project Settings → Script properties**.
+2. Click **Add script property**, enter `OURA_CLIENT_ID` as the name and paste the Client ID as its value. Add `OURA_CLIENT_SECRET` with the Client Secret as its value. Click **Save script properties**. Keep the keys in Apps Script properties and out of sheet cells, source code and GitHub.
+3. In Sheets, choose **Wellness Sync → Connect personal account → Authorize in Oura**. On Oura's consent screen, review Daily, Measured heart rate and Daily stress insights. After approval, the callback should say **Connected** and tell you to return to Sheets.
+
+## 5. Verify the first import, load history and enable polling
 
 1. Choose **Wellness Sync → Sync the last four days** for a quick first check.
-2. Open Sync Runs and look for OK. Check Start here and Raw Data from Oura.
+2. Open **Sync Runs** and look for a personal run marked **OK**. When the run imports records, **Start here → Report source** should show **Raw Data from Oura**. Open **Day view** and check that its dates match the imported days. If the recent window is empty, choose **Import a date range** for a period when you wore the ring.
 3. Choose **Import all available history** to retrieve older records. History is scanned back to November 2015 in resumable windows. A pause preserves the cursor; the same menu command resumes it.
-4. Once personal import succeeds, choose **Enable 30-minute personal sync**. The spreadsheet can be closed. If a history import is active and a manual sync is blocked, pause history, refresh the reports, then resume history. Verify the schedule rather than assuming it ran.
+4. Once personal import succeeds, choose **Enable 30-minute personal sync**. The spreadsheet can be closed. If a history import is active and a manual sync is blocked, pause history, refresh the reports, then resume history. Wait for an unattended run, then confirm a new personal **OK** entry in **Sync Runs**. After history reaches the configured lower bound, verify that **Apps Script → Triggers** lists the personal polling trigger and that the history trigger has stopped.
 
-## 5. Maintain or disconnect
+## 6. Check that the sync stays current
+
+| When | Check | If something is off |
+| --- | --- | --- |
+| Once, after first setup | In **Sync Runs**, confirm successful history windows reach the configured lower bound. Confirm that the history trigger has stopped and personal polling is still enabled. Compare the raw and daily dates and spot-check older reports. | If the import paused before the boundary, check the last error and resume using **Import all available history** after resolving it. An empty old window can be valid. |
+| Daily while validating the installation | Look for a new personal **OK** in **Sync Runs**. Compare the latest available complete day and a few metrics with Oura after the ring has synced. | If runs are missing, check **Apps Script → Triggers** and **Executions**. If runs fail, check the logged category and authorization. A successful request can return zero new records. |
+| Monthly, and after a script update | Compare a recent finished day and a closed historical period with Oura. Check unique dates, the selected report source, and representative report and chart values. | Use **Import a date range** for older corrections, then refresh reports and compare again. Keep the results private. |
+
+Polling is scheduled every 30 minutes and rechecks the recent days. The daily and monthly checks above are owner checks. Optional failure email is sent when a sync runs and fails. If the trigger never runs, check the run log and trigger list.
+
+## 7. Maintain or disconnect
 
 Use **Import a date range** for older corrections (up to 31 days) and **Refresh reports and charts** to rebuild views. [Optional webhook setup](webhooks.md) is separate. To disconnect, choose **Disconnect locally**, revoke the Oura application grant and delete stored rows if desired. Remove `SYNC_ALERT_EMAIL` from Script properties to remove the alert recipient.
 
@@ -72,3 +93,9 @@ If the problem persists, open a [GitHub issue](https://github.com/kseniyabaranav
 In Apps Script project settings, add the script property `SYNC_ALERT_EMAIL` with a single private mailbox you control. Approve Google's send-mail permission when prompted. With no valid address configured, failures remain visible in **Sync Runs**.
 
 The first personal sync failure sends a generic message and a successful sync resets the alert. A failed personal report rebuild alerts once until it succeeds. History import alerts once when three consecutive non-pagination failures pause the import. The email omits credentials, measurements, workbook links, and the original error payload. Review **Sync Runs** in your private workbook for details. To disable email alerts, remove `SYNC_ALERT_EMAIL` from Script properties.
+
+## Try the demo in a separate spreadsheet
+
+Follow only the script installation instructions in step 2 in a separate spreadsheet. Then run the demo.
+
+In a separate demo spreadsheet, select **Wellness Sync → Run demo**. Review and approve Google access if you choose to proceed. Check **Sync Runs** for OK. Inspect the normalized Sandbox rows in **Raw Data from Oura** and the fictional 2022–2026 data in **Example data**. The report tabs and charts use the fictional dataset. Run the demo twice and check that the daily report contains one row per date. For personal sync, start at step 1 above and create a fresh private spreadsheet.
