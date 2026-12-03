@@ -290,3 +290,37 @@ test('metric headers use a 90 degree rotation and section labels stay horizontal
   assert.deepEqual(rotations, [90, 0]);
   assert.deepEqual(wraps, ['CLIP', 'WRAP']);
 });
+
+test('existing daily history migrates once, then raw remains authoritative on refresh', () => {
+  const local = {};
+  for (const name of ['Metrics', 'Code']) {
+    vm.runInNewContext(fs.readFileSync('apps-script/' + name + '.gs', 'utf8'), local);
+  }
+  const old = {rows: [['2025-01-01', 7, 80], ['2025-01-02', 8, 85]]};
+  const sheets = new Map([
+    ['Daily', old],
+    ['Cycle inputs', {rows: [['2024-12-29'], ['2025-01-25']]}],
+  ]);
+  let insertions = 0;
+  const ss = {
+    getSheetByName: name => sheets.get(name),
+    insertSheet(name) {
+      insertions++;
+      const tab = {rows: [], getLastRow() { return this.rows.length + 1; }};
+      sheets.set(name, tab);
+      return tab;
+    },
+  };
+  local.readSourceRows_ = tab => tab?.rows.slice() ?? [];
+  local.writeSourceRows_ = (tab, rows) => { tab.rows = rows; };
+  const expected = [['2025-01-01', 7, 80], ['2025-01-02', 9, 85]];
+  const cycles = sheets.get('Cycle inputs');
+  const raw = local.saveSourceRows_(ss, [['2025-01-02', 9, '']], null);
+  assert.deepEqual(Array.from(raw.rows), expected);
+  old.rows = [['2024-12-31', 99, 99]];
+  assert.equal(local.saveSourceRows_(ss, [], null), raw);
+  assert.equal(insertions, 1);
+  assert.deepEqual(Array.from(raw.rows), expected);
+  assert.equal(sheets.get('Cycle inputs'), cycles);
+  assert.deepEqual(cycles.rows, [['2024-12-29'], ['2025-01-25']]);
+});
