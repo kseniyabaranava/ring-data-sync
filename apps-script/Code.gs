@@ -320,7 +320,7 @@ function sync_(mode, first, end, replaceRange, history) {
       properties.setProperty('DATA_MODE', mode);
       if (mode === 'personal' && properties.getProperty('PERSONAL_SCHEDULE') !== 'poll' && typeof rememberOuraObjects_ === 'function' && properties.getProperty('WEBHOOK_RECEIVER_URL')) rememberOuraObjects_(sheet, data);
       const raw = saveSourceRows_(sheet, incoming, replaceRange);
-      const source = raw.getLastRow() > 1 ? 'raw' : 'example';
+      const source = mode === 'personal' && raw.getLastRow() > 1 ? 'raw' : 'example';
       const currentSource = properties.getProperty('PENDING_CHART_SOURCE') || properties.getProperty('REPORT_SOURCE');
       if (currentSource !== source || !history) {
         buildSourceReports_(sheet, raw, source);
@@ -437,7 +437,7 @@ function refreshSourceReports() {
     const ss = getSpreadsheet_();
     const props = PropertiesService.getScriptProperties();
     const raw = saveSourceRows_(ss, [], null);
-    const source = raw.getLastRow() > 1 ? 'raw' : 'example';
+    const source = props.getProperty('DATA_MODE') !== 'sandbox' && raw.getLastRow() > 1 ? 'raw' : 'example';
     const target=ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB);
     const data=ss.getSheetByName('Daily');
     const years=ss.getSheetByName('Year view');
@@ -541,7 +541,7 @@ function finalizeReportPages_(ss,rows,source) {
   if(blank && !blank.getLastRow() && !blank.isSheetHidden())blank.hideSheet();
   const status = ss.getSheetByName('Start here') || ss.insertSheet('Start here',0);
   status.getRange('A1:B6').setValues([
-    ['Ring Data Sync',''],['Report source',example ? 'Fictional example · no imported Oura rows yet' : 'Raw Data from Oura'],
+    ['Ring Data Sync',''],['Report source',example ? 'Fictional example' : 'Raw Data from Oura'],
     ['Dates in reports',rows.length],['Import progress','See Sync Runs for processed date ranges.'],
     ['Last report check',new Date()],['Checked','Source rows, five period schemas, row counts and '+(2*numYears+1)+' charts']]);
   styleHeading_(status,1,2,false);
