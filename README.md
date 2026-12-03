@@ -4,7 +4,7 @@ Keep your Oura Ring history in a Google Sheet you control. Track sleep, activity
 
 I built this because devices and apps change, but I want my history to stay useful.
 
-[Setup guide](docs/setup.md) · [Project website](https://kseniyabaranava.github.io/ring-data-sync/) · [Wiki](docs/wiki.md)
+[Getting started](docs/setup.md) · [Portfolio case](docs/portfolio-case.md) · [Product brief](docs/product-brief.md) · [Documentation](docs/wiki.md)
 
 ## Try it in Google Sheets
 
@@ -18,17 +18,17 @@ For each linked GitHub file, open it and click **Raw**. Press **Ctrl+A** (Window
 4. Open **Project Settings** (the gear icon). Enable **Show "appsscript.json" manifest file in editor**.
 5. Return to the editor. Replace **appsscript.json** with [appsscript.json](apps-script/appsscript.json) and save.
 6. Return to your spreadsheet, reload it, and select **Wellness Sync → Run demo**. Review the Google permissions and approve them if you want to continue. Run the menu command again if needed.
-7. Open **Sync Runs** and check for **OK**. Open **Day view** and **Raw Data from Oura** to see the reports and the Sandbox responses, respectively. Run the demo again and check that the report contains one row per date.
+7. Open **Sync Runs** and check for **OK**. Open **Day view** and **Raw Data from Oura** to see the reports and the normalized Sandbox rows, respectively. Run the demo again and check that the report contains one row per date.
 
-The demo requests the latest 366 calendar days from the Oura Sandbox. The raw Sandbox record count depends on availability. Reports and charts use a separate fictional dataset covering 1 January 2022 through 31 December 2026. The daily chart shows its latest 31 days. To update the demo daily, select **Enable daily demo sync**. To stop it, choose **Stop daily demo sync**.
+On the first run, the demo requests the latest 366 calendar days from the Oura Sandbox. The raw Sandbox record count depends on availability. Reports and the Year tracker use a separate fictional dataset covering 1 January 2022 through 31 December 2026. To update the demo daily, select **Enable daily demo sync**. To stop it, choose **Stop daily demo sync**.
 
 **Optional file:** `Webhooks.gs` is only needed for [webhook setup](docs/webhooks.md). The regular demo and scheduled sync use the three files above.
 
 ## Personal sync
 
-Use a separate private spreadsheet. Follow the [owner setup guide](docs/setup.md) to install, connect Oura, and run your first import. The manifest includes the pinned OAuth2 library.
+Use a separate private spreadsheet. Follow the [owner setup guide](docs/setup.md) to install, connect Oura, and run your first import. The manifest includes the pinned OAuth2 library. Use your own publicly accessible website, privacy policy and terms for Oura registration. The Ring Data Sync pages are examples only. Do not submit their URLs or contact details for your own application.
 
-Use **Sync the last four days** for a quick check, **Refresh reports and charts** to rebuild the workbook, **Import a date range** for older corrections, and **Enable 30-minute personal sync** for scheduled refreshes. [Optional webhooks](docs/webhooks.md) are an advanced setup.
+Use **Sync the last four days** for a quick check, **Refresh reports and Year tracker** to rebuild the workbook, **Import a date range** for older corrections, and **Enable 30-minute personal sync** for scheduled refreshes. [Optional webhooks](docs/webhooks.md) are an advanced setup.
 
 See the [Oura registration notes](oura-registration.txt) for the application fields and a sample redirect URI.
 
@@ -40,9 +40,9 @@ You can also request a personal data archive from **Membership Hub → Export da
 
 ## What you get
 
-**Start here** identifies the active source. **Raw Data from Oura** and **Example data** are separate. The first personal batch with records switches the reports to Oura, and older batches refresh them as history arrives.
+**Sync Runs** identifies the active source. **Raw Data from Oura** and **Example data** are separate. The first personal batch with records switches the reports to Oura, and older batches refresh them as history arrives.
 
-The five report views compare days, weeks, months, quarters, and years. **Day view**, **Daily charts per year**, and **Weekly charts per year** compare sleep, activity and readiness against personal baselines. Missing observations remain gaps. See the [wiki](docs/wiki.md) for report details, cycle inputs, privacy and project history.
+The five report views compare days, weeks, months, quarters, and years. **Year tracker** shows current-year calendars for sleep, activity, stress versus recovery, and cycles. Days without readings remain blank. See the [documentation](docs/wiki.md) for the report details and [acceptance record](docs/test-run.md) for the tested revisions.
 
 ## Need help?
 
@@ -50,7 +50,7 @@ See [troubleshooting](docs/setup.md#troubleshooting) for missing menus, connecti
 
 ## Verification and release status
 
-The implementation is available in `main`. [Automated checks passed](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46800490362) for commit `776bf274`. An earlier private installation completed OAuth and two manual imports. Clean installation of the current code, full history, live scheduling, chart acceptance and alert delivery still need end-to-end verification. Follow [issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) and the [release checklist](docs/release-checklist.md).
+The [test evidence](docs/test-run.md) covers synthetic report checks and the private acceptance outcome. The private run verified Oura authorization, full-history import, daily date parity, scheduled polling, and failure email with recovery. It also confirmed that all 11 expected charts were present. Visual rendering and individual plotted values remain open for follow-up. See [issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33).
 
 Keep credentials and actual readings in your private installation. Public examples use fictional data. [Privacy policy](https://kseniyabaranava.github.io/ring-data-sync/privacy.html) · [Terms](https://kseniyabaranava.github.io/ring-data-sync/terms.html)
 

@@ -1,0 +1,227 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+function install() {
+  const values = new Map([['HISTORY_END', '2015-12-15']]);
+  const properties = {
+    getProperty: key => values.get(key),
+    setProperty: (key, value) => values.set(key, value),
+    deleteProperty: key => values.delete(key),
+  };
+  const tabs = new Map();
+  const runs = [];
+  const messages = [];
+  const lock = {tryLock: () => true, waitLock() {}, releaseLock() {}};
+  const book = {
+    getSheetByName: name => tabs.get(name),
+    getSpreadsheetTimeZone: () => 'UTC',
+    insertSheet(name) {
+      const tab = {
+        rows: [],
+        getLastRow() { return this.rows.length + 1; },
+        getRange: () => ({setNumberFormat() {}}),
+      };
+      tabs.set(name, tab);
+      return tab;
+    },
+  };
+  const raw = book.insertSheet('Raw Data from Oura');
+  const example = book.insertSheet('Example data');
+  example.rows = [['2026-12-31', 9999]];
+  const log = book.insertSheet('Sync Runs');
+  log.appendRow = row => runs.push(row.slice(1));
+  const controls = {pagination: false, chartError: false, offline: false, stopped: false};
+  const ctx = {
+    PropertiesService: {getScriptProperties: () => properties},
+    LockService: {getDocumentLock: () => lock, getScriptLock: () => lock},
+    SpreadsheetApp: {flush() {}},
+    ScriptApp: {getProjectTriggers: () => []},
+    Utilities: {formatDate: () => '2015-12-15'},
+    MailApp: {sendEmail: (...args) => messages.push(args)},
+  };
+  for (const name of ['Metrics', 'Code']) {
+    vm.runInNewContext(fs.readFileSync('apps-script/' + name + '.gs', 'utf8'), ctx);
+  }
+  ctx.getSpreadsheet_ = () => book;
+  ctx.oauthService_ = () => ({hasAccess: () => true, getAccessToken: () => 'fixture'});
+  ctx.fetchOura_ = (_, collection, first, end) => {
+    if (controls.offline) throw Error(collection + ' HTTP 503');
+    if (collection !== 'daily_activity') return [];
+    return [
+      {day: '2015-11-02', steps: 0},
+      {day: '2015-12-03', steps: 7200},
+      {day: '2015-12-14', steps: 8100},
+    ].filter(row => row.day >= first && row.day < end);
+  };
+  ctx.fetchHeartRate_ = (_, first, end) => {
+    if (controls.pagination) {
+      controls.pagination = false;
+      ctx.UrlFetchApp = {fetch: () => ({
+        getResponseCode: () => 200,
+        getContentText: () => JSON.stringify({data: [], next_token: 'same-page'}),
+      })};
+      return ctx.fetchPages_('https://example.test/fixture', 'fixture', 'heartrate', item => item);
+    }
+    return [{day: '2015-12-03', bpm: 73, source: 'awake'}]
+      .filter(row => row.day >= first && row.day < end);
+  };
+  ctx.styleHeading_ = () => {};
+  ctx.removeLegacyCalorieColumns_ = () => {};
+  ctx.readSourceRows_ = tab => tab?.rows.slice() ?? [];
+  ctx.saveSourceRows_ = (_, incoming) => {
+    raw.rows = ctx.mergeDaily_(raw.rows, incoming);
+    return raw;
+  };
+  ctx.exampleSource_ = () => example;
+  ctx.writeGrid_ = (tab, headers, rows) => { tab.rows = rows; tab.headers = headers; };
+  ctx.updatePeriodViews_ = (_, source) => { controls.reportMode = source; };
+  ctx.queueChartBuild_ = (_, source) => values.set('PENDING_CHART_SOURCE', source);
+  ctx.writeYearTracker_ = (_, isExample) => {
+    const rows = tabs.get('Daily').rows;
+    if (controls.chartError) {
+      controls.chartError = false;
+      throw Error('Chart update interrupted');
+    }
+    controls.chart = {rows, isExample};
+  };
+  ctx.finalizeReportPages_ = (_, rows, source) => { controls.published = {rows, source}; };
+  ctx.pausePersonalHistory = () => { controls.stopped = true; };
+  return {ctx, controls, values, tabs, raw, example, runs, messages};
+}
+
+function drainHistory(run) {
+  for (let attempt = 0; attempt < 10 && !run.controls.stopped; attempt++) {
+    run.ctx.importHistoryBatch();
+    run.ctx.finishSourceCharts();
+  }
+  assert.equal(run.controls.stopped, true);
+  assert.equal(run.values.get('HISTORY_END'), '2015-11-01');
+  assert.equal(run.values.has('PENDING_CHART_SOURCE'), false);
+}
+
+test('personal source cutover and interrupted backfill converge to the clean import', () => {
+  const clean = install();
+  drainHistory(clean);
+  const resumed = install();
+  const {ctx, controls, values, raw, example, tabs} = resumed;
+  // Personal setup may display sample reports before its first real batch.
+  ctx.buildSourceReports_(ctx.getSpreadsheet_(), raw, 'example');
+  ctx.finishSourceCharts();
+  assert.equal(controls.published.source, 'example');
+  controls.pagination = true;
+  assert.throws(() => ctx.importHistoryBatch(), /heartrate pagination limit/);
+  assert.equal(values.get('HISTORY_END'), '2015-12-15');
+  assert.equal(raw.rows.length, 0);
+  assert.equal(controls.published.source, 'example');
+
+  ctx.importHistoryBatch();
+  controls.chartError = true;
+  assert.throws(() => ctx.finishSourceCharts(), /interrupted/);
+  assert.equal(values.get('PENDING_CHART_SOURCE'), 'raw');
+  ctx.finishSourceCharts();
+  drainHistory(resumed);
+  ctx.sync_('personal', '2015-12-11', '2015-12-16');
+  ctx.finishSourceCharts();
+
+  assert.deepEqual(JSON.parse(JSON.stringify(raw.rows)), JSON.parse(JSON.stringify(clean.raw.rows)));
+  assert.deepEqual(Array.from(raw.rows, row => row[0]), ['2015-11-02', '2015-12-03', '2015-12-14']);
+  assert.deepEqual(example.rows, [['2026-12-31', 9999]]);
+  assert.equal(controls.reportMode, 'personal');
+  assert.equal(controls.published.source, 'raw');
+  assert.equal(controls.chart.isExample, false);
+  assert.deepEqual(controls.chart.rows, tabs.get('Daily').rows);
+  for (const name of ['Daily', 'Weekly', 'Monthly', 'Quarterly', 'Yearly']) {
+    assert.equal(JSON.stringify(tabs.get(name).rows), JSON.stringify(clean.tabs.get(name).rows), name);
+  }
+});
+
+test('repeated personal failures alert once and successful sync rearms delivery', () => {
+  const {ctx, controls, values, messages, runs} = install();
+  values.set('SYNC_ALERT_EMAIL', ['owner', 'example.test'].join('@'));
+  const sync = () => ctx.sync_('personal', '2015-12-11', '2015-12-16');
+  controls.offline = true;
+  assert.throws(sync, /HTTP 503/);
+  assert.throws(sync, /HTTP 503/);
+  assert.equal(messages.length, 1);
+  controls.offline = false;
+  sync();
+  controls.offline = true;
+  assert.throws(sync, /HTTP 503/);
+  assert.equal(messages.length, 2);
+  assert.deepEqual(runs.map(row => row[3]), ['ERROR', 'ERROR', 'OK', 'ERROR']);
+});
+
+test('corrected readings match hand-calculated totals across all five report periods', () => {
+  const {ctx, tabs} = install();
+  let corrected = false;
+  const activity = [
+    {day: '2024-12-29', steps: 6000, total_calories: 1800},
+    {day: '2024-12-30', steps: 0, total_calories: 2000},
+    {day: '2025-01-01', steps: 9000, total_calories: 2400},
+  ];
+  ctx.fetchOura_ = (_, collection, first, end) => {
+    const fixtures = {
+      daily_activity: activity,
+      daily_sleep: [
+        {day: '2024-12-29', score: 80},
+        {day: '2024-12-30', score: corrected ? 70 : 60},
+        {day: '2024-12-31', score: 90},
+        {day: '2025-01-01', score: 100},
+      ],
+      daily_stress: [
+        {day: '2024-12-30', stress_high: 0},
+        {day: '2025-01-01', stress_high: 7200},
+      ],
+    };
+    return (fixtures[collection] ?? []).filter(row => row.day >= first && row.day < end);
+  };
+  ctx.fetchHeartRate_ = () => [];
+  ctx.sync_('personal', '2024-12-29', '2025-01-02');
+  corrected = true;
+  ctx.sync_('personal', '2024-12-30', '2024-12-31');
+  ctx.finishSourceCharts();
+
+  // Column keys come from the report headers. Expected values are independent of the aggregator.
+  const read = name => {
+    const tab = tabs.get(name);
+    const suffix = name === 'Daily' ? '' : ' avg';
+    const keys = ['Sleep score', 'Steps', 'Stress (min)' + suffix, 'Total burn (kcal)' + suffix];
+    const indexes = keys.map(key => {
+      const index = tab.headers.indexOf(key);
+      assert.ok(index > 0, name + ' is missing ' + key);
+      return index;
+    });
+    return Array.from(tab.rows, row => [row[0], ...indexes.map(index => row[index])]);
+  };
+  assert.deepEqual(read('Daily'), [
+    ['2024-12-29', 80, 6000, '', 1800],
+    ['2024-12-30', 70, 0, 0, 2000],
+    ['2024-12-31', 90, '', '', ''],
+    ['2025-01-01', 100, 9000, 120, 2400],
+  ]);
+  assert.deepEqual(read('Weekly'), [
+    ['2024-12-30', 260 / 3, 4500, 60, 2200],
+    ['2024-12-23', 80, 6000, '', 1800],
+  ]);
+  for (const [tab, last, first] of [
+    ['Monthly', '2025-01', '2024-12'],
+    ['Quarterly', '2025-Q1', '2024-Q4'],
+    ['Yearly', '2025', '2024'],
+  ]) {
+    assert.deepEqual(read(tab), [[last, 100, 9000, 120, 2400], [first, 80, 3000, 0, 1900]]);
+  }
+});
+
+test('Sandbox retains API rows while reports and chart refresh use the fictional source', () => {
+  const {ctx, controls, raw, example, tabs} = install();
+  ctx.sync_('sandbox', '2015-12-11', '2015-12-16');
+  assert.equal(raw.rows[0][0], '2015-12-14');
+  assert.deepEqual(tabs.get('Daily').rows, example.rows);
+  ctx.finishSourceCharts();
+  assert.equal(controls.published.source, 'example');
+  ctx.refreshSourceReports();
+  assert.equal(controls.chart.isExample, true);
+  assert.deepEqual(controls.chart.rows, example.rows);
+});
