@@ -15,6 +15,18 @@ CONTACT_FILES = {
     "scripts/check_publication.py",
 }
 REVIEWED_ASSETS = {
+    "docs/portfolio-covers/en-case-fitatu-data-sync.png": "dbc8b3e570ab9644f58141501681ea70deab5f3a336982a8bbb0c7149fc9fb5c",
+    "docs/portfolio-covers/en-case-meeting-followup-review.png": "b6b465407f24548aa2a2b68e856a5d3ce5f00de6c314ffc03335c834ed3cd73b",
+    "docs/portfolio-covers/en-case-product-delivery-toolkit.png": "a5014e7190f963b2cf98a64042bdf146aaddeda30b26694ba70b54de537b0265",
+    "docs/portfolio-covers/en-case-ring-data-sync.png": "a580e3d2516c285199b7adbf2385734225374aebe49f0110dfce0fef69acf971",
+    "docs/portfolio-covers/pl-case-fitatu-data-sync.png": "6a8c68ddd393b5290a3a778bc6ebac82dc4f0c94a190fcf1ad7bf3971e43f78a",
+    "docs/portfolio-covers/pl-case-meeting-followup-review.png": "4462ead11462b4293abe16fa2f2f6799e25ca8a91ad46bacede5fa92d4d146f4",
+    "docs/portfolio-covers/pl-case-product-delivery-toolkit.png": "e893f2e9d5f47725ef2a0be9ada7ba45512c6090d780f1f56d4aba3e0b5409e4",
+    "docs/portfolio-covers/pl-case-ring-data-sync.png": "64b407f0063b013b410c191df6db9bf7d05c7883043a44fdffaa428b51917cec",
+    "docs/portfolio-covers/ru-case-fitatu-data-sync.png": "20496f5eda259894070a7f98cebafc596b3d51c89ec7e906e3f7baf4aa124006",
+    "docs/portfolio-covers/ru-case-meeting-followup-review.png": "af37bf04799bef45a75dc7a5935c24312a71a2d7afb6a2869ac9d5bff0888656",
+    "docs/portfolio-covers/ru-case-product-delivery-toolkit.png": "f6cf9d7d0d9801762513cfb28bd0f038c92d0634630648c3324e08e7f89fadcd",
+    "docs/portfolio-covers/ru-case-ring-data-sync.png": "34fb9babf3435221bb1ee04e352ab7147cdd03e9fd1c09b33d7a7657f03b3c91",
     "docs/evidence/daily-balance-synthetic.svg": "221df2ce8f2a254e22720c016419ad0f24774ff86d196d426d07ed5378eedb3c",
 }
 PRIVATE_FILE = re.compile(
