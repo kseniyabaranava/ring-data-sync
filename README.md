@@ -4,9 +4,11 @@ Keep your Oura Ring history in a Google Sheet you control. Track sleep, activity
 
 I built this because devices and apps change, but I want my history to stay useful.
 
-[Getting started](docs/setup.md) · [Portfolio case](docs/portfolio-case.md) · [Product brief](docs/product-brief.md) · [Documentation](docs/wiki.md)
+[Release v0.1.0](https://github.com/kseniyabaranava/ring-data-sync/releases/tag/v0.1.0) · [Portfolio case](docs/portfolio-case.md) · [Getting started](docs/setup.md) · [Documentation](docs/wiki.md)
 
 ## Try it in Google Sheets
+
+To see the output before installing, open the [fictional report preview](docs/portfolio-case.md#preview-the-output).
 
 You only need a Google account and a desktop browser. No Oura account or API keys are needed for the demo.
 
@@ -50,7 +52,7 @@ See [troubleshooting](docs/setup.md#troubleshooting) for missing menus, connecti
 
 ## Verification and release status
 
-The [test evidence](docs/test-run.md) covers synthetic report checks and the private acceptance outcome. The private run verified Oura authorization, full-history import, daily date parity, scheduled polling, and failure email with recovery. It also confirmed that all 11 expected charts were present. Visual rendering and individual plotted values remain open for follow-up. See [issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33).
+[v0.1.0](https://github.com/kseniyabaranava/ring-data-sync/releases/tag/v0.1.0) passed clean-install and workbook-upgrade checks. The private run verified OAuth, initial import, sampled report parity, scheduled polling with the spreadsheet closed, and failure-email delivery and recovery. The complete historical traversal was outside this release retest. See the [acceptance record](docs/test-run.md) and [release decision](https://github.com/kseniyabaranava/ring-data-sync/issues/33).
 
 Keep credentials and actual readings in your private installation. Public examples use fictional data. [Privacy policy](https://kseniyabaranava.github.io/ring-data-sync/privacy.html) · [Terms](https://kseniyabaranava.github.io/ring-data-sync/terms.html)
 

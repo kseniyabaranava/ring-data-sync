@@ -30,7 +30,7 @@ The redirect URI is the address Oura sends your browser back to after you choose
 
 ## 3. Register your application in Oura
 
-1. Sign in to [Oura API Applications](https://cloud.ouraring.com/oauth/applications) and choose to create an application.
+1. Sign in to [Oura Developer Portal](https://developer.ouraring.com/) and choose **Create New** under **Applications**.
 2. Fill in the form using your public pages and the exact redirect URI from step 2.
 
 | Field | Example |
@@ -80,7 +80,7 @@ Live acceptance for this release is tracked in [issue #33](https://github.com/ks
 | Problem | What to check |
 | --- | --- |
 | Wellness Sync menu is missing | Save all script files, check the manifest and reload the spreadsheet. |
-| Google shows a file-not-found page after Oura consent | Check that the generated redirect URI matches the registered URI exactly. Use the Google account that owns the spreadsheet; a browser profile signed into only that account can help diagnose an account mismatch. See [issue #8](https://github.com/kseniyabaranava/ring-data-sync/issues/8). |
+| Google shows a file-not-found page after Oura consent | Check that the registered redirect URI matches the one shown in Sheets. Open the private spreadsheet in a regular browser profile signed into Google only as the spreadsheet owner. Start **Connect personal account** again from that profile and complete Oura consent there. See [issue #8](https://github.com/kseniyabaranava/ring-data-sync/issues/8). |
 | Invalid time zone | Check **File → Settings** in the spreadsheet and save a valid time zone. |
 | HTTP 401 or 403 | Check the Client ID and Client Secret in Script properties, the requested Oura permissions and consent. Reconnect if appropriate. |
 | No data or import error | Check **Sync Runs** for the result and date range. An empty date range may contain no available records. |

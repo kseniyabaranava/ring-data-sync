@@ -16,22 +16,21 @@ Critical gates protect private data and the integrity of the main sync. High gat
 
 CI runs the JavaScript suite, Python receiver test and publication scan. Live Google Sheets, consent, email delivery and actual chart rendering are separate checks in the [release checklist](release-checklist.md). Record the commit SHA, result and evidence for each applicable requirement in #33 before the release decision.
 
-## Evidence for the final candidate
+## Evidence for v0.1.0
 
-See the [test run](test-run.md) for historical results and the later private acceptance outcome. Record the candidate SHA, CI run, live verification and residual risk in [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33). Carry forward earlier results only for the revision and environment they cover.
+See the [acceptance record](test-run.md) and [release decision #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) for revisions, environments and verification limits.
 
-| Requirement | Evidence to attach | Current outcome |
+| Requirement | Release evidence | Outcome |
 | --- | --- | --- |
-| RDS-01 | [Publication scan](../scripts/check_publication.py) and private OAuth checklist | Private OAuth verified. Revised guide walkthrough pending. |
-| RDS-02 | [History tests](../tests/history.test.cjs) and private raw/report parity check | Private boundary, trigger stop and date parity verified. Synthetic recovery tests cover metric parity. |
-| RDS-03 | [Metrics tests](../tests/metrics.test.cjs) and [report schema tests](../tests/report-sources.test.cjs) | Five report periods checked against a manual fixture. Live metric spot checks pending. |
-| RDS-04 | [Tracker tests](../tests/report-sources.test.cjs) and synthetic screenshots | Final visual review pending |
-| RDS-05 | [Schedule tests](../tests/schedule.test.cjs), [alert tests](../tests/history.test.cjs) and delivery confirmation | Private polling, delivery and recovery verified. Full repeated-failure email sequence covered locally. |
-| RDS-06 | [Layout tests](../tests/report-sources.test.cjs) and private layout comparison | Repeat-refresh visual review pending |
-| RDS-07 | [Cycle tests](../tests/report-sources.test.cjs) and synthetic cycle evidence | Live cycle scenarios pending |
-| RDS-08 | [Receiver tests](../tests/test_webhook.py) and [webhook sync tests](../tests/webhooks.test.cjs) | Local coverage; live check applies to webhook deployments |
-| RDS-09 | [Publication scan](../scripts/check_publication.py) and synthetic demo walkthrough | Walkthrough of the revised onboarding pending. |
-
+| RDS-01 | [Clean install #52](https://github.com/kseniyabaranava/ring-data-sync/issues/52) | Fresh private installation, registration, consent and initial import passed. |
+| RDS-02 | [History tests](../tests/history.test.cjs) and [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) | Initial import, raw-to-report samples and repeat refresh passed. Full historical traversal was outside this retest. |
+| RDS-03 | [Metrics tests](../tests/metrics.test.cjs) and [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) | All five schemas, sampled metrics, and zero versus missing values checked. |
+| RDS-04 | [Tracker tests](../tests/report-sources.test.cjs) and [upgrade #53](https://github.com/kseniyabaranava/ring-data-sync/issues/53) | Tracker visual retest passed after generation. The original rendering observation remains in #59. |
+| RDS-05 | [Schedule tests](../tests/schedule.test.cjs) and [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) | Closed-workbook polling, private delivery, duplicate suppression and recovery passed. |
+| RDS-06 | [Upgrade #53](https://github.com/kseniyabaranava/ring-data-sync/issues/53) | Edited dimensions survived two refreshes. Vertical headings were verified in Google Sheets. |
+| RDS-07 | [Cycle and layout evidence in #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) | Manual dates survived the upgrade. Live probes covered blank, single, duplicate and edited starts in quarterly and yearly averages. |
+| RDS-08 | [Receiver tests](../tests/test_webhook.py) and [webhook sync tests](../tests/webhooks.test.cjs) | Local coverage. Live verification applies to optional webhook deployments. |
+| RDS-09 | [Clean install #52](https://github.com/kseniyabaranava/ring-data-sync/issues/52) | Demo walkthrough passed twice with the two sources kept separate. |
 
 ### RDS-10 · Ongoing sync freshness (High)
 

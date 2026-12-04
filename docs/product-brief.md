@@ -11,6 +11,6 @@
 
 ## Scope and dependencies
 
-The implementation uses Apps Script with a private Google Sheet. Personal sync requires an Oura account with API access, an owner-managed OAuth application and the owner's public registration pages. The API determines which metrics and dates are available. Cycle dates use the supported manual-input workflow. The separate sample workbook is a design reference. Live parity with the installable candidate remains an acceptance check.
+The implementation uses Apps Script with a private Google Sheet. Personal sync requires an Oura account with API access, an owner-managed OAuth application and the owner's public registration pages. The API determines which metrics and dates are available. Cycle dates use the supported manual-input workflow. The separate sample workbook establishes the design reference. v0.1.0 passed clean-install and workbook-upgrade acceptance against the approved report layout. The [acceptance record](test-run.md) lists the evidence and verification limits.
 
 Archive import is follow-up work. [Optional webhooks](webhooks.md) require a separate deployment and live verification. [Getting started](setup.md) · [Open work](https://github.com/kseniyabaranava/ring-data-sync/issues)
