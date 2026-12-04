@@ -7,7 +7,7 @@ function onOpen() {
     .addItem('Run demo', 'runDemo')
     .addItem('Connect personal account', 'connectOura')
     .addItem('Import all available history', 'startPersonalHistory')
-    .addItem('Refresh reports and charts', 'refreshSourceReports')
+    .addItem('Refresh reports and Year tracker', 'refreshSourceReports')
     .addItem('Pause history import', 'pausePersonalHistory')
     .addItem('Sync the last four days', 'syncRecent')
     .addItem('Import a date range', 'importRange')
@@ -112,7 +112,7 @@ function importHistoryBatch() {
   try {
     let end = props.getProperty('HISTORY_END');
     if (!end) return;
-    // Let the chart trigger publish queued data before the next historical write.
+    // Let the report trigger publish queued data before the next historical write.
     while (end > HISTORY_FLOOR && Date.now() - started < 150000 &&
         !props.getProperty('PENDING_CHART_SOURCE')) {
       const candidate = shiftDay_(end, -Number(props.getProperty('HISTORY_DAYS') || 31));
@@ -320,12 +320,12 @@ function sync_(mode, first, end, replaceRange, history) {
       properties.setProperty('DATA_MODE', mode);
       if (mode === 'personal' && properties.getProperty('PERSONAL_SCHEDULE') !== 'poll' && typeof rememberOuraObjects_ === 'function' && properties.getProperty('WEBHOOK_RECEIVER_URL')) rememberOuraObjects_(sheet, data);
       const raw = saveSourceRows_(sheet, incoming, replaceRange);
-      const source = raw.getLastRow() > 1 ? 'raw' : 'example';
+      const source = mode === 'personal' && raw.getLastRow() > 1 ? 'raw' : 'example';
       const currentSource = properties.getProperty('PENDING_CHART_SOURCE') || properties.getProperty('REPORT_SOURCE');
       if (currentSource !== source || !history) {
         buildSourceReports_(sheet, raw, source);
       } else if (incoming.length) {
-        // Coalesce history batches and rebuild from the latest raw rows in the chart worker.
+        // Coalesce history batches and rebuild from the latest raw rows in the report worker.
         properties.setProperty('PENDING_HISTORY_REPORTS', 'true');
         queueChartBuild_(sheet, source);
       }
@@ -437,14 +437,14 @@ function refreshSourceReports() {
     const ss = getSpreadsheet_();
     const props = PropertiesService.getScriptProperties();
     const raw = saveSourceRows_(ss, [], null);
-    const source = raw.getLastRow() > 1 ? 'raw' : 'example';
+    const source = props.getProperty('DATA_MODE') !== 'sandbox' && raw.getLastRow() > 1 ? 'raw' : 'example';
     const target=ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB);
     const data=ss.getSheetByName('Daily');
     const years=ss.getSheetByName('Year view');
     const day=ss.getSheetByName('Day view');
     if (target && data && years && day && readSourceRows_(target).length &&
         JSON.stringify(readSourceRows_(target))===JSON.stringify(readSourceRows_(data)) &&
-        years.getRange('A2').getValue()==='Year' && years.getRange('A3').getDisplayValue() && day.getRange('A4').getValue()==='Date') {
+        years.getRange('A2').getValue()==='Year' && years.getRange('A3').getDisplayValue() && day.getRange('A3').getValue()==='Date') {
       queueChartBuild_(ss,source);
     } else buildSourceReports_(ss,raw,source);
   } finally { lock.releaseLock(); }
@@ -470,7 +470,7 @@ function buildSourceReports_(ss, raw, source) {
   PropertiesService.getScriptProperties().deleteProperty('PENDING_HISTORY_REPORTS');
 }
 
-// Give chart creation its own Apps Script execution for large workbooks.
+// Keep the existing handler name so installed triggers can finish queued work.
 function queueChartBuild_(ss, source) {
   const props = PropertiesService.getScriptProperties();
   props.setProperty('PENDING_CHART_SOURCE',source);
@@ -493,10 +493,10 @@ function finishSourceCharts() {
       SpreadsheetApp.flush();
     }
     const rows=readSourceRows_(ss.getSheetByName('Daily'));
-        // Check that the calculation sheet matches the selected source before rebuilding charts.
+        // Check that the calculation sheet matches the selected source before refreshing the tracker.
     const expectedRows=readSourceRows_(ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB));
     if (!rows.length || JSON.stringify(rows)!==JSON.stringify(expectedRows)) throw new Error('Report source mismatch');
-    writeSourceCharts_(ss,rows,source==='example');
+    writeYearTracker_(ss, source==='example');
     finalizeReportPages_(ss,rows,source);
     props.deleteProperty('PENDING_CHART_SOURCE');
     if (source === 'raw') props.deleteProperty('SYNC_ALERT_SENT_REPORTS');
@@ -514,12 +514,12 @@ function finalizeReportPages_(ss,rows,source) {
   SpreadsheetApp.flush();
   const day = ss.getSheetByName('Day view');
   const expected = rows.length && rows[rows.length-1][0];
-  if (expected && day.getRange('A5').getDisplayValue() !== expected &&
-      day.getRange('A5').getValue() !== expected) throw new Error('Report date check failed');
+  if (expected && day.getRange('A4').getDisplayValue() !== expected &&
+      day.getRange('A4').getValue() !== expected) throw new Error('Report date check failed');
   const views = periodViews_('TODAY()');
   const periods = summarize_(rows);
   const counts = [rows.length, ...periods.map(group => group.length)];
-  const firstRows = [5,4,3,3,3];
+  const firstRows = [4,4,3,3,3];
   views.forEach((view,i) => {
     const {name, headerRow, width} = view;
     const tab = ss.getSheetByName(name);
@@ -533,33 +533,126 @@ function finalizeReportPages_(ss,rows,source) {
       throw new Error('Report row check failed: ' + name);
     }
   });
-  const numYears = counts[4];
-  if (day.getFrozenColumns() !== 0) throw new Error('Daily date column must scroll with the chart');
-  if (day.getCharts().length!==1 || ['Daily charts per year','Weekly charts per year'].some(name=>
-      ss.getSheetByName(name).getCharts().length!==numYears)) throw new Error('Report chart count check failed');
+  if (day.getFrozenColumns() !== 0) throw new Error('Daily date column must scroll');
+  for (const chart of day.getCharts()) {
+    if (chart.getOptions().get('title') === 'Daily balance · latest 31 days') day.removeChart(chart);
+  }
+  for (const name of ['Daily charts per year','Weekly charts per year','Chart data']) {
+    const retired = ss.getSheetByName(name);
+    if (retired && !retired.isSheetHidden()) retired.hideSheet();
+  }
   const blank=ss.getSheetByName('Sheet1');
   if(blank && !blank.getLastRow() && !blank.isSheetHidden())blank.hideSheet();
-  const status = ss.getSheetByName('Start here') || ss.insertSheet('Start here',0);
-  status.getRange('A1:B6').setValues([
-    ['Ring Data Sync',''],['Report source',example ? 'Fictional example · no imported Oura rows yet' : 'Raw Data from Oura'],
-    ['Dates in reports',rows.length],['Import progress','See Sync Runs for processed date ranges.'],
-    ['Last report check',new Date()],['Checked','Source rows, five period schemas, row counts and '+(2*numYears+1)+' charts']]);
-  styleHeading_(status,1,2,false);
-  status.setColumnWidth(1,165); status.setColumnWidth(2,410);
+  const status = ss.getSheetByName('Sync Runs');
+  const statusKey = 'REPORT_STATUS_SHEET_' + status.getSheetId();
+  if (!PropertiesService.getDocumentProperties().getProperty(statusKey)) {
+    // Keep the run log append-only and use separate columns for status.
+    status.getRange('H1:I1').setValues([['About this workbook','']]);
+    styleHeading_(status,1,9,false);
+    PropertiesService.getDocumentProperties().setProperty(statusKey,'1');
+  }
+  status.getRange('H2:I5').setValues([
+    ['Report source',example ? 'Fictional example' : 'Raw Data from Oura'],
+    ['Dates in reports',rows.length],['Last report check',new Date()],
+    ['Checked','Source rows, five report schemas and Year tracker']]);
+  const start = ss.getSheetByName('Start here');
+  if (start && start.getRange('A1').getValue()==='Ring Data Sync' && !start.isSheetHidden()) start.hideSheet();
   PropertiesService.getScriptProperties().setProperty('REPORT_SOURCE', source);
   // Remove only the generated legacy sheets with their expected signature.
   for (const [name,signature] of [['Dashboard','Ring Data Sync'],['Daily balance','Daily balance']]) {
     const tab = ss.getSheetByName(name);
     if (tab && tab.getRange('A1').getValue() === signature) ss.deleteSheet(tab);
   }
-  for (const [i,name] of ['Start here',RAW_TAB,SAMPLE_TAB,'Day view','Daily charts per year','Weekly charts per year',
-      'Week view','Month view','Quarter view','Year view'].entries()) {
+  for (const [i,name] of [RAW_TAB,SAMPLE_TAB,'Year tracker','Day view','Week view','Month view','Quarter view','Year view','Cycle inputs','Sync Runs'].entries()) {
     const tab=ss.getSheetByName(name);
-    if (tab.getIndex() !== i+1) { ss.setActiveSheet(tab); ss.moveActiveSheet(i+1); }
+    if (tab && tab.getIndex() !== i+1) { ss.setActiveSheet(tab); ss.moveActiveSheet(i+1); }
   }
 }
 
 // Formula-backed views stay current when the sync replaces the underlying rows.
+// Keep the tracker tied to the active report and the spreadsheet's current year.
+function yearTrackerFormulas_() {
+  const view = "'Day view'!";
+  const lookup = column => 'XLOOKUP(dayKey,reportDates,' + view + column + '4:' + column + ',"")';
+  const calendar = (value, bindings = '') =>
+    '=LET(reportYear,YEAR(TODAY()),reportDates,' + view + 'A4:A,' + bindings +
+    'MAKEARRAY(12,31,LAMBDA(mo,dy,LET(dayValue,DATE(reportYear,mo,dy),dayKey,TEXT(dayValue,"yyyy-mm-dd"),' +
+    'IF(MONTH(dayValue)<>mo,"",' + value + ')))))';
+  const balance = 'LET(st,' + lookup('N') + ',rec,' + lookup('O') +
+    ',IF(AND(ISNUMBER(st),ISNUMBER(rec)),IF(ROUND(st,1)=ROUND(rec,1),1,' +
+    'IF(st>rec,IFS(st<0.5,1,st<1,2,st<2,3,st<=3,4,TRUE,5),' +
+    'IFS(rec<pctLow,4,rec<pctMid,3,TRUE,1))),""))';
+  const cutoffs = 'pctLow,IFERROR(PERCENTILE(' + view + 'O4:O,0.1),0),' +
+    'pctMid,IFERROR(PERCENTILE(' + view + 'O4:O,0.25),0),';
+  return [calendar(lookup('E')), calendar(lookup('D')), calendar(balance, cutoffs), calendar(lookup('S'))];
+}
+
+function writeYearTracker_(ss, example) {
+  const title = 'Year tracker';
+  const existing = ss.getSheetByName(title);
+  const tab = existing || ss.insertSheet(title);
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const sections = [3, 19, 35, 51];
+  const titles = ['Sleep score', 'Activity score', 'Stress vs recovery', 'Cycle calendar'];
+  const palette = ['#b7e0b7','#dbedbf','#ffeaa5','#ffc693','#f4adad'];
+  const cycleColors = ['#f3c9d6','#d5c9ee','#bfe2dc'];
+
+  if (!existing) {
+    if(tab.getMaxColumns()<32)tab.insertColumnsAfter(tab.getMaxColumns(),32-tab.getMaxColumns());
+    tab.setHiddenGridlines(true).setFrozenRows(2);
+    tab.setColumnWidth(1,63).setColumnWidths(2,31,24).setRowHeights(1,65,24);
+    tab.getRange('A1:AF1').merge().setBackground('#1d354a').setFontColor('#ffffff').setFontWeight('bold');
+    tab.getRange('A1').setFormula('=YEAR(TODAY())&" · Wellness calendars"');
+    tab.getRange('A2:AF2').merge().setBackground('#edf2f6');
+    sections.forEach((row,i) => {
+      tab.getRange(row,1,1,32).merge().setBackground('#1d354a').setFontColor('#ffffff').setFontWeight('bold');
+      tab.getRange(row,1).setValue(titles[i]);
+      tab.getRange(row+2,1,1,32).setValues([['Month',...Array.from({length:31},(_,day)=>day+1)]])
+        .setBackground('#edf2f6').setFontWeight('bold').setHorizontalAlignment('center');
+      tab.getRange(row+3,1,12,1).setValues(monthNames.map(month=>[month])).setBackground('#edf2f6');
+      tab.getRange(row+3,2,12,31).setNumberFormat(';;;')
+        .setBorder(true,true,true,true,true,true,'#ffffff',SpreadsheetApp.BorderStyle.SOLID);
+      if (i<2) {
+        ['85+','80–84','70–79','60–69','Below 60','Missing'].forEach((label,j) => {
+          tab.getRange(row+1,j*5+1,1,5).merge().setValue(label).setHorizontalAlignment('center')
+            .setBackground(palette[j] || '#e6e9ed');
+        });
+      } else {
+        tab.getRange(row+1,1,1,32).merge().setValue(i===2
+          ? 'Equal · green. Otherwise the color represents the larger metric.'
+          : 'A change of color marks the start of a new cycle.');
+      }
+      if(i<3)tab.setRowHeight(row+15,9);
+    });
+  }
+
+  tab.getRange('A2').setValue(example ? 'Fictional data · filled days in the current year' : 'Oura data · filled days in the current year');
+  yearTrackerFormulas_().forEach((formula,i) => {
+    const anchor = tab.getRange(sections[i]+3,2);
+    if (anchor.getFormula() !== formula) anchor.setFormula(formula);
+  });
+
+  // Replace only generated tracker rules so owner-defined rules and styling survive a refresh.
+  const markers = ['RDS_TRACKER_SCORE','RDS_TRACKER_BALANCE','RDS_TRACKER_CYCLE'];
+  const rules = tab.getConditionalFormatRules().filter(rule => {
+    const condition = rule.getBooleanCondition();
+    return !condition || !condition.getCriteriaValues().some(value => markers.some(marker => String(value).includes(marker)));
+  });
+  const add = (row, condition, color) => rules.push(SpreadsheetApp.newConditionalFormatRule()
+    .whenFormulaSatisfied(condition).setBackground(color).setRanges([tab.getRange(row,2,12,31)]).build());
+  for (const row of [6,22]) {
+    const cell = 'B' + row;
+    const thresholds = [cell+'>=85',cell+'>=80,'+cell+'<85',cell+'>=70,'+cell+'<80',cell+'>=60,'+cell+'<70',cell+'<60'];
+    thresholds.forEach((threshold,i) =>
+      add(row,'=AND(ISNUMBER('+cell+'),'+threshold+',N("RDS_TRACKER_SCORE")=0)',palette[i]));
+  }
+  palette.forEach((color,i) => add(38,'=AND(ISNUMBER(B38),B38='+(i+1)+',N("RDS_TRACKER_BALANCE")=0)',color));
+  const starts = example ? "'" + SAMPLE_TAB + "'!T2:T" : "'Cycle inputs'!A2:A";
+  cycleColors.forEach((color,i) => add(54,'=AND(ISNUMBER(B54),MOD(COUNTIF(INDIRECT("'+starts+
+    '"),"<="&DATE(YEAR(TODAY()),ROW()-53,COLUMN()-1))-1,3)='+i+',N("RDS_TRACKER_CYCLE")=0)',color));
+  tab.setConditionalFormatRules(rules);
+}
+
 function cycleAverageFormula_(quarterly, firstRow) {
   const starts = "'Cycle inputs'!A2:A";
   const period = quarterly ? 'YEAR(lastDay)&"-Q"&ROUNDUP(MONTH(lastDay)/3)' : 'TO_TEXT(YEAR(lastDay))';
@@ -578,8 +671,8 @@ function periodViews_(anchor) {
     const headers = [key, ...columns.map(name => daily ? name : name + ' avg')];
     if (!daily) headers.push('Days with data', ...columns.map(name => name + ' days'), 'First observed', 'Last observed');
     headers.push(...(daily ? [...DAILY_EXTRA, 'Cycle day'] : PERIOD_EXTRA.map(name => name + ' avg')));
-    const headerRow = daily ? 4 : 2;
-    const rows = daily ? [['Daily observations'], [''], ['']] : [[]];
+    const headerRow = daily ? 3 : 2;
+    const rows = daily ? [['Daily observations'], ['']] : [[]];
     rows.push(headers);
     const dateValues = 'ARRAYFORMULA(IFERROR(DATEVALUE(Daily!A2:A),0))';
     if (weekly) {
@@ -665,7 +758,11 @@ function updatePeriodViews_(ss, mode) {
   }
   for (const [index, view] of periodViews_(anchor).entries()) {
     const tab = ss.getSheetByName(view.name) || ss.insertSheet(view.name, index + 1);
-    if (index === 0 && tab.getRange('A2').getValue() === 'Date') tab.insertRowsBefore(1,2);
+    if (index === 0 && tab.getRange('A2').getValue() === 'Date') tab.insertRowsBefore(1,1);
+    if (index === 0 && tab.getRange('A4').getValue() === 'Date' && tab.getRange(2,1,1,view.width).isBlank()) {
+      // The retired chart occupied a dedicated blank row in generated workbooks.
+      tab.deleteRow(2);
+    }
     if (index === 0) view.rows[0] = [mode === 'example' ? 'Daily observations · fictional example' : 'Daily observations · Oura'];
     if (mode === 'example') {
       view.rows = view.rows.map(row => row.map(cell => typeof cell === 'string' && cell.startsWith('=') ?
@@ -695,6 +792,7 @@ function updatePeriodViews_(ss, mode) {
       tab.getRange(view.headerRow+1, view.width, tab.getMaxRows()-view.headerRow, 1).setNumberFormat('0.0');
     }
     initializePeriodLayout_(tab, view, index);
+    if (index === 0) setDailyCycleShading_(tab, view.headerRow+1, mode === 'example');
     styleHeading_(tab, sectionRow, view.width, false, true);
     for (const [start, width] of view.sections) {
       tab.getRange(sectionRow, start+1, 1, width).merge().setHorizontalAlignment('center');
@@ -715,8 +813,8 @@ function initializePeriodLayout_(tab, view, index) {
   tab.setRowHeightsForced(view.headerRow, 1, 145);
   tab.setRowHeight(view.headerRow - 1, index === 0 ? 24 : 32);
   if (index === 0) {
+    tab.getRange(1,1,1,view.width).merge().setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
     tab.setRowHeight(1, 32);
-    tab.setRowHeight(2, 290);
   }
   settings.setProperty(key, '1');
 }
@@ -727,7 +825,7 @@ function applyPeriodStyle_(tab, view, index) {
   tab.setFrozenColumns(index === 0 ? 0 : layout.frozen);
   tab.setHiddenGridlines(false);
 
-  (index === 0 ? [layout.rows[0], layout.rows[0], layout.rows[0], ...layout.rows] : index >= 2 ? layout.rows.filter((_, row) => row !== 1 && row !== 2) : layout.rows).forEach((columns, row) => {
+  (index === 0 ? [layout.rows[0], layout.rows[0], ...layout.rows] : index >= 2 ? layout.rows.filter((_, row) => row !== 1 && row !== 2) : layout.rows).forEach((columns, row) => {
     const height = row === view.headerRow ? tab.getMaxRows() - row : 1;
     view.order.forEach((source, column) => {
       const styleIndex = columns[source] ?? (row < view.headerRow ? 1 : 4);
@@ -774,6 +872,29 @@ function applyPeriodStyle_(tab, view, index) {
     const col = String.fromCharCode(64 + range.getColumn());
     return tab.getRange(col + range.getRow() + ':' + col);
   })).build()));
+}
+
+function setDailyCycleShading_(tab, first, example) {
+  const marker = 'RDS_DAILY_CYCLE';
+  const starts = example ? "'" + SAMPLE_TAB + "'!T2:T" : "'Cycle inputs'!A2:A";
+  const rules = tab.getConditionalFormatRules().filter(rule => {
+    const condition = rule.getBooleanCondition();
+    return !condition || !condition.getCriteriaValues().some(value => String(value).includes(marker));
+  });
+  const date = 'IF(ISNUMBER($A'+first+'),$A'+first+',DATEVALUE($A'+first+'))';
+  const day = '$S'+first;
+  const count = 'COUNTIFS(INDIRECT("'+starts+'"),">"&'+date+
+    ',INDIRECT("'+starts+'"),"<="&('+date+'+5))';
+  const range = tab.getRange(first,1,tab.getMaxRows()-first+1,19);
+  for (const [condition,color] of [
+    ['AND(ISNUMBER('+day+'),'+day+'>=1,'+day+'<=5)', '#fce6e9'],
+    ['IFERROR(AND(ISNUMBER('+day+'),'+day+'>5,'+count+'>0),FALSE)', '#ede7f7'],
+  ]) {
+    rules.push(SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=AND('+condition+',N("'+marker+'")=0)')
+      .setBackground(color).setRanges([range]).build());
+  }
+  tab.setConditionalFormatRules(rules);
 }
 
 function metricBands_(header, column, row) {
@@ -1005,139 +1126,6 @@ function exampleSource_(ss) {
 }
 
 // A day is comparable once it has 14 observations in the preceding 28 calendar days.
-function scoreSeries_(rows, starts) {
-  const values = new Map(rows.map(r => [r[0],r]));
-  const series = [];
-  let cycle = -1;
-  for (let d=rows[0][0]; d<=rows[rows.length-1][0]; d=shiftDay_(d,1)) {
-    while (cycle+1 < starts.length && starts[cycle+1] <= d) cycle++;
-    const pink = cycle>=0 && shiftDay_(starts[cycle],5)>d;
-    const lavender = !pink && cycle>=0 && cycle+1<starts.length && shiftDay_(d,5)>=starts[cycle+1];
-    const today = values.get(d);
-    const scores = [2,4,5].map(i=>{
-      if (!today || !Number.isFinite(today[i])) return '';
-      const history=[];
-      for(let j=1;j<=28;j++){const row=values.get(shiftDay_(d,-j));if(row && Number.isFinite(row[i]))history.push(row[i]);}
-      if(history.length<14)return '';
-      history.sort((a,b)=>a-b);
-      const delta=today[i]-(history[Math.floor((history.length-1)/2)]+history[Math.floor(history.length/2)])/2;
-      return Math.sign(delta)*(Math.abs(delta)>=10?2:Math.abs(delta)>=5?1:0);
-    });
-    series.push([d,pink?2:'',pink?-2:'',lavender?2:'',lavender?-2:'',...scores]);
-  }
-  return series;
-}
-
-function weeklyScores_(daily) {
-  const groups = new Map();
-  for(const row of daily){
-    const monday=periodKeys_(row[0])[0];
-    if(!groups.has(monday))groups.set(monday,[[],[],[]]);
-    row.slice(5).forEach((v,i)=>{if(Number.isFinite(v))groups.get(monday)[i].push(v);});
-  }
-  return [...groups].map(([d,cols])=>[d,'','','','',...cols.map(c=>c.length?c.reduce((a,b)=>a+b,0)/c.length:'')]);
-}
-
-const CHART_STEPS_PER_INTERVAL = 6;
-
-// Sample bounded ease-in/ease-out transitions. Missing observations remain gaps.
-function smoothChartRows_(rows) {
-  const result = [];
-  rows.forEach((row, index) => {
-    result.push(row);
-    const next = rows[index + 1];
-    if (!next) return;
-    for (let step = 1; step < CHART_STEPS_PER_INTERVAL; step++) {
-      const t = step / CHART_STEPS_PER_INTERVAL;
-      const weight = t * t * (3 - 2 * t);
-      const shading = (t < 0.5 ? row : next).slice(1, 5);
-      const scores = row.slice(5).map((value, series) => {
-        const end = next[series + 5];
-        return Number.isFinite(value) && Number.isFinite(end) ? value + (end - value) * weight : '';
-      });
-      result.push(['', ...shading, ...scores]);
-    }
-  });
-  return result;
-}
-
-function writeSourceCharts_(ss,rows,example) {
-  if(!rows.length)return;
-  const cycleTab=ss.getSheetByName(example?SAMPLE_TAB:'Cycle inputs');
-  const starts=cycleTab.getLastRow()>1?cycleTab.getRange(2,example?20:1,cycleTab.getLastRow()-1,1)
-    .getValues().flat().map(value => value instanceof Date
-      ? Utilities.formatDate(value, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd') : value)
-    .filter(validDay_).sort():[];
-  const daily=scoreSeries_(rows,starts), weeks=weeklyScores_(daily);
-  const helpers=ss.getSheetByName('Chart data')||ss.insertSheet('Chart data');
-  const dailyPage=ss.getSheetByName('Daily charts per year')||ss.insertSheet('Daily charts per year');
-  const weeklyPage=ss.getSheetByName('Weekly charts per year')||ss.insertSheet('Weekly charts per year');
-  const years=[...new Set(rows.map(r=>r[0].slice(0,4)))].sort().reverse();
-  const dayView = ss.getSheetByName('Day view');
-  // The chart and title span the table, so column A scrolls with the report.
-  dayView.setFrozenColumns(0);
-  const title = dayView.getRange(1, 1, 1, 19);
-  if (!title.isPartOfMerge()) title.merge();
-  title.setWrap(false);
-  const jobs=[{tab:dayView,row:2,title:'Daily balance · latest 31 days',data:daily.slice(-31),width:945,height:282}];
-  const source=example?'Fictional example':'Oura';
-  for(const [index,year] of years.entries()){
-    for(const [tab,data,width,weekly] of [[dailyPage,daily,8840,false],[weeklyPage,weeks,1300,true]]){
-      const row=index*18+1;
-      if(tab.getMaxRows()<row+18)tab.insertRowsAfter(tab.getMaxRows(),row+18-tab.getMaxRows());
-      const columns=weekly?13:89;
-      if(tab.getMaxColumns()<columns)tab.insertColumnsAfter(tab.getMaxColumns(),columns-tab.getMaxColumns());
-      tab.getRange(row,1,1,columns).breakApart().merge().setValue(year+' · '+source);
-      styleHeading_(tab,row,columns,false);
-      tab.setHiddenGridlines(true);
-      jobs.push({tab,row:row+1,title:(weekly?'Weekly':'Daily')+' balance · '+year+' · '+source,
-        data:data.filter(r=>(weekly?shiftDay_(r[0],3):r[0]).startsWith(year)),width,height:350,weekly});
-    }
-  }
-  const header=['Date','Cycle start +','Cycle start −','Possible PMS +','Possible PMS −','Sleep','Activity','Readiness'];
-  const grid=[];
-  for(const job of jobs){
-    job.start=grid.length+1;
-    grid.push(header,...smoothChartRows_(job.data).map(row=>{
-      if (!row[0]) return ['\u200b', ...row.slice(1)];
-      const date=new Date(row[0]+'T00:00:00Z');
-      const month=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][date.getUTCMonth()];
-      return [date.getUTCDate()+' '+month,...row.slice(1)];
-    }));
-    if(!job.data.length)grid.push(['','','','','','','','']);
-    job.count=grid.length-job.start+1;
-  }
-  if(helpers.getMaxRows()<grid.length)helpers.insertRowsAfter(helpers.getMaxRows(),grid.length-helpers.getMaxRows());
-  helpers.getRange(1,1,grid.length,1).setNumberFormat('@');
-  helpers.getRange(1,1,grid.length,8).setValues(grid);
-  const colors=['#faedf0','#faedf0','#f0edf7','#f0edf7','#83aff8','#43babe','#f88426'];
-  for(const tab of [jobs[0].tab,dailyPage,weeklyPage]){
-    const existing=tab.getCharts();
-    const planned=jobs.filter(j=>j.tab===tab);
-    planned.forEach((j,i)=>{
-      const chart=existing[i]?existing[i].modify().clearRanges():tab.newChart();
-      const range=helpers.getRange(j.start,1,j.count,8);
-      const series={};
-      // Sheets omits all-empty series from combo charts, including unobserved cycle phases.
-      const present = colors.map((color,k)=>k).filter(k=>j.data.some(row=>Number.isFinite(row[k+1])));
-      present.forEach((k,i)=>{series[i]={type:k<4?'area':'line',color:colors[k],lineWidth:k<4?0:2,pointSize:0};});
-      const built=chart.setChartType(Charts.ChartType.COMBO).addRange(range).setNumHeaders(1)
-        .setPosition(j.row,1,0,0).setOption('title',j.title)
-        .setOption('subtitle','Sleep · blue     Activity · teal     Readiness · orange'+(j.weekly ? '' : starts.length ? '     |     Pink · cycle start     Lavender · possible PMS' : '     |     Add cycle start dates in Cycle inputs'))
-        .setOption('width',j.width).setOption('height',j.height).setOption('series',series)
-        // Native curve smoothing can overshoot the score scale and clip the line at ±2.
-        .setOption('curveType','none').setOption('interpolateNulls',false)
-        .setOption('legend',{position:'none'}).setOption('vAxis',{ticks:[-2,-1,0,1,2],viewWindow:{min:-2,max:2}})
-        .setOption('hAxis',{slantedText:true,slantedTextAngle:90,showTextEvery:CHART_STEPS_PER_INTERVAL}).build();
-      if(existing[i])tab.updateChart(built);else tab.insertChart(built);
-    });
-    existing.slice(planned.length).forEach(c=>tab.removeChart(c));
-    if(tab!==jobs[0].tab && tab.getLastRow()>planned.length*18)tab.getRange(planned.length*18+1,1,tab.getLastRow()-planned.length*18,1).clearContent();
-  }
-  if(!helpers.isSheetHidden())helpers.hideSheet();
-}
-
-// Fictional example data for 2022–2026.
 const EXAMPLE_FIXTURE = [
     'H4sIAAAAAAAC/2z9a442N64sjM7Fv30aEqkLtaay8c1/Gid5J58y4MZrt8uqzJREUcFgxP/7f//vHxgA/78xv7/++ff8b/977r/r3st/Xvx3078b/l30753/',
     '/gP4f/P88+8/4/zfHP/w/zXH5h+569+J9C+Mef+/f8uQ8M+/9C/tf2nAN9rjv9333z3/Xd/f4zcg/N9ePOD9v0n/8L948999+Efnuv/CN2gbD79f+r/7L81/',

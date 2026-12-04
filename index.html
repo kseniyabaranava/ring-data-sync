@@ -32,12 +32,12 @@
     <p><strong><a href="https://github.com/kseniyabaranava/ring-data-sync#try-it-in-google-sheets">Try the demo in Google Sheets</a></strong> · <a href="https://github.com/kseniyabaranava/ring-data-sync/blob/main/docs/setup.md">Connect your own Oura account</a></p>
 
     <h2>Explore the demo</h2>
-    <p>No Oura account or API keys are needed. The demo requests the latest 366 calendar days from the Oura Sandbox; the raw record count depends on availability. Reports and charts use a separate fictional dataset covering January 2022 through December 2026. Run the demo twice to see how dates are updated without adding duplicate rows.</p>
+    <p>No Oura account or API keys are needed. On the first run, the demo requests the latest 366 calendar days from the Oura Sandbox; the raw record count depends on availability. Reports and the Year tracker use a separate fictional dataset covering January 2022 through December 2026. Run the demo twice to see how dates are updated without adding duplicate rows.</p>
 
     <h2>Sync your own data</h2>
-    <p>Register a personal OAuth client and authorize Apps Script to read your daily sleep, activity, readiness, heart rate, stress and recovery metrics. The first personal import switches reports to your Oura data. Import available history in resumable batches back to November 2015, then enable 30-minute updates. Import a date range to correct older records.</p>
+    <p>Register your own Oura OAuth application using public pages you host and maintain. Do not submit this project’s URLs or contact details for your own registration. Authorize the connection to read your daily sleep, activity, readiness, heart rate, stress and recovery metrics. The first personal import switches reports to your Oura data. Import available history in resumable batches back to November 2015, then enable 30-minute updates. Import a date range to correct older records.</p>
     <p>The Oura Membership Hub archive can also be requested for your own records; importing that archive is planned.</p>
-    <p>The code and instructions are available on GitHub. Automated checks have passed; full live acceptance of the current version is still pending. Follow the <a href="https://github.com/kseniyabaranava/ring-data-sync/issues/33">release acceptance issue</a> for progress.</p>
+    <p>The code and instructions are available on GitHub. The private acceptance run verified full-history import, scheduled sync and recovery after an alert. The revised setup walkthrough and visual parity still need verification. See the <a href="https://github.com/kseniyabaranava/ring-data-sync/issues/33">release acceptance issue</a> for progress.</p>
 
     <h2>How your data is handled</h2>
     <p>This independent project uses Oura’s documented API and consent screen. The maintainer receives no personal metrics or tokens. Optional failure emails go only to a mailbox you configure in your own installation. The spreadsheet stays under your Google account, and the public demo uses synthetic records.</p>

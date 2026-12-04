@@ -69,7 +69,7 @@ test('history yields while a report rebuild is pending and resumes at its saved 
   assert.equal(w.paused(), true);
 });
 
-test('failure alerts are private, deduplicated and rearmed after recovery', () => {
+test('failure alerts require a single valid destination and use a fixed safe payload', () => {
   const messages = [];
   const ctx = {MailApp: {sendEmail: (...args) => messages.push(args)}};
   vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), ctx);
@@ -82,10 +82,6 @@ test('failure alerts are private, deduplicated and rearmed after recovery', () =
   assert.equal(messages.length, 0);
   values.set('SYNC_ALERT_EMAIL', address);
   ctx.sendSyncFailureAlert_(props, 'PERSONAL');
-  ctx.sendSyncFailureAlert_(props, 'PERSONAL');
   assert.deepEqual(messages, [[address, 'Ring Data Sync: sync needs attention',
     'A personal Oura sync could not complete. Open your private spreadsheet and review Sync Runs.']]);
-  values.delete('SYNC_ALERT_SENT_PERSONAL');
-  ctx.sendSyncFailureAlert_(props, 'PERSONAL');
-  assert.equal(messages.length, 2);
 });

@@ -2,7 +2,17 @@
 
 Ring Data Sync brings daily sleep, activity, and readiness metrics into a Google Sheet you control. The history stays useful as devices and apps change.
 
-[Run the demo](../README.md#try-it-in-google-sheets) · [Personal setup](../README.md#personal-sync) · [Project website](https://kseniyabaranava.github.io/ring-data-sync/)
+## Use Ring Data Sync
+
+- [Getting started](setup.md) covers the demo, personal setup, permissions and first sync.
+- [Project website](https://kseniyabaranava.github.io/ring-data-sync/) links to the project's privacy policy and terms.
+
+## Explore the project
+
+- [Portfolio case](portfolio-case.md) covers the problem, decisions and a real regression.
+- [Product brief](product-brief.md) defines the audience, outcomes and scope.
+- [Requirements and backlog](requirements-and-verification.md) links behavior, work items and tests.
+- [Acceptance record](test-run.md) and [release checklist](release-checklist.md) cover evidence and verification.
 
 ## From setup to reports
 
@@ -10,19 +20,19 @@ Follow the [owner setup guide](setup.md) for the manual steps and the Google and
 
 | View | What it shows |
 | --- | --- |
-| **Start here** | Active report source and report checks |
+| **Sync Runs** | Run history, active source and report checks |
 | **Raw Data from Oura** | Imported daily metrics, with one row per date; Sandbox responses in demo mode |
 | **Example data** | Fictional daily metrics and cycle dates for 2022–2026 |
 | **Day, Week, Month, Quarter and Year views** | Period reports built from the active source |
-| **Daily and weekly charts per year** | Sleep, activity and readiness relative to prior observations. The daily report also shows the latest 31 days. |
+| **Year tracker** | Current-year calendars for sleep, activity, stress versus recovery, and cycles. |
 
-The first personal batch with Oura rows replaces the fictional example in the reports. The background refresh reads the latest imported rows as history arrives and checks report keys and chart counts.
+The first personal batch with Oura rows replaces the fictional example in the reports. The background refresh reads the latest imported rows as history arrives and checks report keys and schemas.
 
 ## Report and metric details
 
 Daily summaries use one row per date. Sleep duration, deep sleep, bedtime, wake time, HRV and minimum and average sleep pulse come from the longest main sleep session. Daytime minimum, mean and maximum use waking samples, including workouts, grouped in the spreadsheet time zone. Weeks start on Monday. Missing values are excluded from averages; recorded zeros are included.
 
-The chart score compares each metric with its median over the previous 28 days and requires 14 prior observations. Differences below 5 points map to zero, 5 to under 10 to ±1, and 10 or more to ±2. Missing observations leave gaps. Cycle inputs accept confirmed starts. The daily count starts at 1; quarter and year averages include completed cycles with duplicates removed.
+Year tracker uses the active daily report. Cycle inputs accept confirmed starts. The daily count starts at 1. Quarter and year averages include completed cycles with duplicates removed.
 
 ## Private sync alerts
 
@@ -38,7 +48,7 @@ Choose **Enable 30-minute personal sync** after your first successful personal i
 
 When the owner opens the spreadsheet during the day or after midnight, it should already contain the latest data Oura has made available. A verified webhook for sleep, daily sleep, activity, readiness or stress should queue a refresh of the affected local date. Apply corrections to that date even after midnight. Repeated notifications must leave one row per date.
 
-Fetch daytime heart rate separately because Oura does not list a heart-rate webhook. Keep a scheduled reconciliation to pick up missed changes and new heart-rate samples. Show the last successful refresh time and the date the readings cover on Start here. A new day stays empty until readings arrive. Sandbox refreshes remain scheduled.
+Fetch daytime heart rate separately because Oura does not list a heart-rate webhook. Keep a scheduled reconciliation to pick up missed changes and new heart-rate samples. Show the last successful refresh time and the date the readings cover in Sync Runs. A new day stays empty until readings arrive. Sandbox refreshes remain scheduled.
 
 ## Daily Sandbox refresh
 
@@ -46,9 +56,7 @@ In your demo copy, run **Wellness Sync → Run demo**, then **Enable daily demo 
 
 ## What has been verified
 
-- **Demo coverage** · The five-year fictional dataset contains 1,826 distinct dates, and the daily chart window covers 31 dates. A historical Google Sheets smoke check confirmed that weekly chart objects were present. The separate raw Sandbox tab shows the API responses. See the [dated test report](test-run.md) for what was verified on the tested revision.
-- **Pull request checks** · GitHub Actions runs tests and the publication scan. [Main checks passed for `776bf274`](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/46800490362).
-- **Personal sync** · An earlier private clean install completed OAuth and two manual imports without duplicates. The current code and instructions are merged into main. Clean installation, full switch to personal history, unattended 30-minute refresh and email delivery still need live acceptance. See the [release checklist](release-checklist.md) and [issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33).
+See the [acceptance record](test-run.md) for what passed, the environments used and the open checks. Follow [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) for the next candidate decision.
 
 ## How Oura’s rules shaped the project
 
