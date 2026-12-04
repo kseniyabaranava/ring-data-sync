@@ -4,6 +4,11 @@ Ring Data Sync brings daily sleep, activity, and readiness metrics into a Google
 
 [Run the demo](../README.md#try-it-in-google-sheets) · [Personal setup](../README.md#personal-sync) · [Project website](https://kseniyabaranava.github.io/ring-data-sync/)
 
+## Requirements and releases
+
+- [Requirements and verification](requirements-and-verification.md) lists the agreed behavior by requirement ID and links to issues and tests.
+- [Release candidate log and QA sign-off](release-candidates.md) shows what each candidate contained, its evidence, residual risks, and the final decision.
+
 ## From setup to reports
 
 Follow the [owner setup guide](setup.md) for the manual steps and the Google and Oura permission prompts. After a successful first import, choose **Import all available history** to scan backward to 1 November 2015, save progress and continue through gaps. Check **Sync Runs** for each processed range.

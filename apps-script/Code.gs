@@ -320,7 +320,7 @@ function sync_(mode, first, end, replaceRange, history) {
       properties.setProperty('DATA_MODE', mode);
       if (mode === 'personal' && properties.getProperty('PERSONAL_SCHEDULE') !== 'poll' && typeof rememberOuraObjects_ === 'function' && properties.getProperty('WEBHOOK_RECEIVER_URL')) rememberOuraObjects_(sheet, data);
       const raw = saveSourceRows_(sheet, incoming, replaceRange);
-      const source = raw.getLastRow() > 1 ? 'raw' : 'example';
+      const source = reportSource_(mode, raw);
       const currentSource = properties.getProperty('PENDING_CHART_SOURCE') || properties.getProperty('REPORT_SOURCE');
       if (currentSource !== source || !history) {
         buildSourceReports_(sheet, raw, source);
@@ -430,6 +430,11 @@ function writeSourceRows_(tab, rows) {
   }
 }
 
+// Sandbox observations are available for inspection, while its reports use the example.
+function reportSource_(mode, raw) {
+  return mode !== 'sandbox' && raw.getLastRow() > 1 ? 'raw' : 'example';
+}
+
 function refreshSourceReports() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -437,7 +442,7 @@ function refreshSourceReports() {
     const ss = getSpreadsheet_();
     const props = PropertiesService.getScriptProperties();
     const raw = saveSourceRows_(ss, [], null);
-    const source = raw.getLastRow() > 1 ? 'raw' : 'example';
+    const source = reportSource_(props.getProperty('DATA_MODE'), raw);
     const target=ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB);
     const data=ss.getSheetByName('Daily');
     const years=ss.getSheetByName('Year view');
@@ -493,7 +498,7 @@ function finishSourceCharts() {
       SpreadsheetApp.flush();
     }
     const rows=readSourceRows_(ss.getSheetByName('Daily'));
-        // Check that the calculation sheet matches the selected source before rebuilding charts.
+    // Check that the calculation sheet matches the selected source before rebuilding charts.
     const expectedRows=readSourceRows_(ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB));
     if (!rows.length || JSON.stringify(rows)!==JSON.stringify(expectedRows)) throw new Error('Report source mismatch');
     writeSourceCharts_(ss,rows,source==='example');
@@ -529,7 +534,8 @@ function finalizeReportPages_(ss,rows,source) {
       throw new Error('Report column check failed: ' + name);
     }
     const keys = tab.getRange(firstRows[i],1,counts[i]+1,1).getDisplayValues().flat().filter(Boolean);
-    if (keys.length !== counts[i] || new Set(keys).size !== counts[i] || keys.some(k => k.startsWith('#'))) {
+    if (keys.length !== counts[i] || new Set(keys).size !== counts[i] || keys.some(k => k.startsWith('#')) ||
+        (i === 0 && keys.some((key, index) => key !== rows[rows.length - 1 - index][0]))) {
       throw new Error('Report row check failed: ' + name);
     }
   });

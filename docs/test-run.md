@@ -12,3 +12,5 @@ Revision tested: `bc72a30` from PR #26.
 | Fresh personal install, complete backfill switch, unattended refresh and email | Pending live acceptance of this revision. |
 
 **Decision at the time of this run:** Live acceptance was pending. PR #26 has since merged. Use the [release checklist](release-checklist.md) for a fresh end-to-end run.
+
+For the later automated source-cutover run and root-cause review, see [Test run 02](test-run-cutover.md).
