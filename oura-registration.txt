@@ -1,5 +1,7 @@
 Register an Oura client for Ring Data Sync
 
+Open https://developer.ouraring.com/ and choose Create New under Applications.
+
 Display name
 Ring Data Sync
 
@@ -27,7 +29,7 @@ Setup screenshots
 1. Oura application setup with published Website, Privacy Policy, and Terms of Service links.
 2. Redirect URI and scopes using a placeholder script ID.
 3. Oura consent screen with the application name and requested scopes.
-4. An example Sync Runs entry and a dashboard from a separate demo spreadsheet.
+4. An example Sync Runs entry and the Year tracker from a separate demo spreadsheet.
 
 Publish sanitized screenshots only. Remove personal records, client secrets, tokens, authorization codes and state, and private spreadsheet or script IDs. Use a demo run in place of a personal Sync Runs screenshot.
 

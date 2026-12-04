@@ -1,6 +1,24 @@
 # Acceptance record
 
-## Test run · 2 December 2026
+## v0.1.0 · 4 December 2026
+
+**Decision:** Passed in the agreed release scope. Candidate `c7e46f3` from PR #57 was merged as `3afb66f`. [Release v0.1.0](https://github.com/kseniyabaranava/ring-data-sync/releases/tag/v0.1.0) · [Tag CI](https://github.com/kseniyabaranava/ring-data-sync/actions/runs/47249644667)
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Sandbox demo | Pass | Two successful runs kept raw Sandbox rows distinct from the 1,826 unique fictional dates in the reports. [#52](https://github.com/kseniyabaranava/ring-data-sync/issues/52) |
+| New personal installation | Pass | Registration, OAuth, initial real-data import and the switch to personal reports completed. Five dates and six metrics per date matched the raw source. [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) |
+| Existing workbook upgrade | Pass on retest | Two rebuilds preserved the raw rows, edited dimensions and manual cycle starts. The fresh visual retest showed alternating cycle colors after the tracker finished building. [#53](https://github.com/kseniyabaranava/ring-data-sync/issues/53) |
+| Scheduled refresh and private alerts | Pass | The regular trigger logged OK with the workbook closed. A controlled failure sent a private email, repeated failure was suppressed, and a new failure sent an email after recovery. [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) |
+| Full historical traversal | Outside this retest | The initial personal import passed. An earlier revision reached the configured boundary. Full traversal was intentionally stopped on this candidate. |
+| Live webhook delivery | Outside the standard release flow | The optional deployment has local coverage. It requires its own live acceptance. [Webhook guide](webhooks.md) |
+
+A long history batch can contend with polling. The original white-calendar observation did not recur after generation in the fresh upgrade retest. [Tracker observation #59](https://github.com/kseniyabaranava/ring-data-sync/issues/59)
+
+<details>
+<summary>Historical evidence from earlier revisions</summary>
+
+### Test run · 2 December 2026
 
 Revision tested: `bc72a30` from PR #26.
 
@@ -22,16 +40,6 @@ The later private acceptance run reached the configured history boundary with no
 
 **Follow-up coverage.** The log showed recoverable heart-rate pagination errors. Visual chart rendering and individual plotted values remain to be checked. The public record uses only sanitized findings. [Acceptance issue #33](https://github.com/kseniyabaranava/ring-data-sync/issues/33)
 
+The dated chart observations apply to those revisions. v0.1.0 uses the Year tracker.
 
-## Workbook baseline decision · 4 December 2026
-
-The owner selected the 4 December workbook as the release target. Year tracker supersedes the earlier chart views. The historical chart evidence above remains evidence for its own revision. Candidate checks cover the tracker, daily cycle colors, source parity, and preservation of the approved workbook layout.
-
-## Next candidate
-
-| Scope | Status | Evidence or limitation |
-| --- | --- | --- |
-| Clean setup with the revised guide | Not run | [Test run #52](https://github.com/kseniyabaranava/ring-data-sync/issues/52). Requires a blank workbook and owner-managed application pages. |
-| Existing workbook upgrade | Not run | [Test run #53](https://github.com/kseniyabaranava/ring-data-sync/issues/53). Compare against the approved layout after two refreshes. |
-| Latest workbook layout and current-year tracker in a fresh install | Not run | The separate sample establishes the design baseline. Live parity with the generator remains open. |
-| Live webhook delivery | Not run | Applies to a candidate that ships webhook changes. |
+</details>

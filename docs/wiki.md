@@ -36,7 +36,7 @@ Year tracker uses the active daily report. Cycle inputs accept confirmed starts.
 
 ## Private sync alerts
 
-Configure `SYNC_ALERT_EMAIL` in Script Properties and approve the Google send-mail permission. Repeated failures in the same process are suppressed until a successful run. Live delivery remains part of [release acceptance](release-checklist.md). [Setup details](setup.md#optional-private-failure-email)
+Configure `SYNC_ALERT_EMAIL` in Script Properties and approve the Google send-mail permission. Repeated failures in the same process are suppressed until a successful run. The [v0.1.0 acceptance run](test-run.md) verified delivery, duplicate suppression and recovery. [Setup details](setup.md#optional-private-failure-email)
 
 ## Personal updates in Apps Script
 
@@ -56,14 +56,14 @@ In your demo copy, run **Wellness Sync → Run demo**, then **Enable daily demo 
 
 ## What has been verified
 
-See the [acceptance record](test-run.md) for what passed, the environments used and the open checks. Follow [#33](https://github.com/kseniyabaranava/ring-data-sync/issues/33) for the next candidate decision.
+See the [v0.1.0 acceptance record](test-run.md) for test results, environments and verification limits. The [release decision](https://github.com/kseniyabaranava/ring-data-sync/issues/33) links to the clean install, upgrade, and CI evidence.
 
 ## How Oura’s rules shaped the project
 
 - **Use documented interfaces.** The script calls the official Oura API and Sandbox. The API history import scans available records. A separate Membership Hub archive importer is planned. The project does not scrape account pages or reverse-engineer private endpoints.[^oura-access]
 - **Ask for the access the dashboard needs.** Personal sync uses Oura’s consent screen and requests the `daily`, `stress` and `heartrate` scopes. The spreadsheet stores selected metrics for the dashboard. The privacy policy explains where they go and how to disconnect and remove them.[^oura-consent]
 - **Keep personal records in the owner's installation.** The script writes to your Google Sheet and does not send records to the maintainer. The project does not sell them or use them for advertising. Public demos, tests, and screenshots use synthetic data.[^oura-use]
-- **Keep live API data out of AI workflows.** Apps Script calculates summaries and Google Sheets draws the charts. Any Codex-assisted setup or troubleshooting uses code, configuration instructions, and synthetic samples. Real API responses and live spreadsheet rows stay out of prompts and model inputs.[^oura-ai]
+- **Keep live API data out of AI workflows.** Apps Script calculates summaries and Google Sheets displays the reports and calendars. Any Codex-assisted setup or troubleshooting uses code, configuration instructions, and synthetic samples. Real API responses and live spreadsheet rows stay out of prompts and model inputs.[^oura-ai]
 - **Identify the source clearly.** Ring Data Sync is the OAuth application name. The documentation identifies Oura Ring as a data source and the project as independent.[^oura-brand]
 
 [^oura-access]: [Oura API and MCP Agreement, §§ 4(a)(xi) and 8(c)](https://cloud.ouraring.com/legal/api-agreement). See also the [official export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data).
