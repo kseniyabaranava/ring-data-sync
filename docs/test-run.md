@@ -11,8 +11,4 @@ Revision tested: `bc72a30` from PR #26.
 | Google Sheets smoke check | Opened the weekly chart tab in the existing synthetic demo and confirmed the chart objects are present. |
 | Fresh personal install, complete backfill switch, unattended refresh and email | Pending live acceptance of this revision. |
 
-![A 31-day daily balance chart rendered from the synthetic fixture](evidence/daily-balance-synthetic.svg)
-
-The chart is a preview rendered from the revision’s fictional data and scoring logic. It is separate from the Google Sheets smoke check. The public evidence includes only synthetic values and contains no account interface or private logs.
-
 **Decision at the time of this run:** Live acceptance was pending. PR #26 has since merged. Use the [release checklist](release-checklist.md) for a fresh end-to-end run.
