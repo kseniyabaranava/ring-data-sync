@@ -6,6 +6,20 @@ Ring Data Sync is the public Oura component of **My Life in Data**, within my **
 
 [Release v0.1.0](https://github.com/kseniyabaranava/ring-data-sync/releases/tag/v0.1.0) · [Run the demo](setup.md#try-the-demo-in-a-separate-spreadsheet) · [Acceptance record](test-run.md)
 
+## Stack and architecture
+
+**Integration:** JavaScript / Apps Script V8, Oura API, HTTPS/JSON, OAuth 2.0 and Google Sheets. **Operations:** Apps Script triggers, saved cursors, LockService and optional MailApp. **Verification:** Node.js tests, Python receiver tests and GitHub Actions. The wider Wrapped integration uses a separate Apps Script exporter, Cloudflare Workers and D1.
+
+![Ring Data Sync component workflow](assets/ring-data-flow.svg)
+
+[Import activity diagram](assets/ring-import-activity.svg) · [Full technology stack and diagram notes](architecture.md)
+
+### Reuse in Wrapped 2026
+
+The private MAIN integration calculates aggregate snapshots and sends them to a Cloudflare Worker. D1 stores the snapshots and the public API supplies published metrics to the advent calendar. This is a separate integration in My Life in Data.
+
+![My Life in Data to Wrapped integration](assets/wrapped-integration.svg)
+
 ## My contribution and development process
 
 I defined the problem, scope, data and reporting requirements, priorities and acceptance criteria. With Codex, I developed the Apps Script integration and reports, worked through defects and regression checks, and checked the user-visible result. ChatGPT helped me discuss alternatives and clarify requirements; Codex supported implementation and automated verification.

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="950" viewBox="0 0 1440 950" role="img" aria-labelledby="title desc">
+<title id="title">Ring Data Sync · component workflow</title><desc id="desc">Architecture view — personal installation. Nodes describe components, not a live execution.</desc>
+<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#dce1e8"/></pattern>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#16816d"/></marker>
+<marker id="purple-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#7860ad"/></marker></defs>
+<rect width="1440" height="950" fill="#f7f9fc"/><rect width="1440" height="950" fill="url(#dots)"/>
+<g font-family="Arial, sans-serif" fill="#253148"><text x="44" y="53" font-size="28" font-weight="700">Ring Data Sync · component workflow</text><text x="44" y="84" font-size="16" fill="#627087">Architecture view — personal installation. Nodes describe components, not a live execution.</text>
+<rect x="40" y="120" width="1360" height="730" rx="24" fill="#eef4f7" fill-opacity=".8" stroke="#d7e1ea"/>
+<text x="64" y="151" text-anchor="start" font-size="13" fill="#627087">RING DATA SYNC · PERSONAL MODE</text>
+<path d="M340 252H465" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="465.0,252.0 454.0,247.0 454.0,257.0" fill="#16816d"/>
+<text x="402" y="233" text-anchor="middle" font-size="15" fill="#627087">run / resume</text>
+<path d="M795 232H1000" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="1000.0,232.0 989.0,227.0 989.0,237.0" fill="#16816d"/>
+<text x="895" y="211" text-anchor="middle" font-size="15" fill="#627087">HTTPS request</text>
+<path d="M1000 278H795" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="795.0,278.0 806.0,283.0 806.0,273.0" fill="#16816d"/>
+<text x="894" y="306" text-anchor="middle" font-size="15" fill="#627087">JSON / error</text>
+<path d="M630 320V420" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="630.0,420.0 635.0,409.0 625.0,409.0" fill="#16816d"/>
+<text x="649" y="376" text-anchor="start" font-size="14" fill="#627087">normalize</text>
+<path d="M795 480H1000" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="1000.0,480.0 989.0,475.0 989.0,485.0" fill="#16816d"/>
+<text x="896" y="460" text-anchor="middle" font-size="15" fill="#627087">report source</text>
+<path d="M340 480H390V290H465" fill="none" stroke="#7860ad" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#purple-arrow)"/>
+<polygon points="465.0,290.0 454.0,285.0 454.0,295.0" fill="#7860ad"/>
+<text x="392" y="406" text-anchor="middle" font-size="14" fill="#7860ad">OAuth 2.0</text>
+<path d="M465 277H410V688H340" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<polygon points="340.0,688.0 351.0,693.0 351.0,683.0" fill="#16816d"/>
+<text x="391" y="623" text-anchor="middle" font-size="14" fill="#627087">outcome</text>
+<path d="M340 688H465" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="465.0,688.0 454.0,683.0 454.0,693.0" fill="#16816d"/>
+<text x="401" y="666" text-anchor="middle" font-size="15" fill="#627087">on failure</text>
+<path d="M795 688H890V600H1150V540" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<polygon points="1150.0,540.0 1145.0,551.0 1155.0,551.0" fill="#16816d"/>
+<text x="1013" y="620" text-anchor="middle" font-size="14" fill="#627087">owner checks log / report</text>
+<rect x="70" y="190" width="270" height="124" rx="17" fill="#fff" stroke="#bdc8d6" stroke-width="1.5"/>
+<g transform="translate(90 216)" fill="none" stroke="#16816d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="18" cy="16" r="14"/><path d="M18 7V16L25 20"/></g>
+<text x="140" y="224" text-anchor="start" font-size="18" fill="#253148">Run controls</text>
+<text x="140" y="251" text-anchor="start" font-size="15" fill="#627087">Manual menu action</text>
+<text x="140" y="274" text-anchor="start" font-size="15" fill="#627087">30-minute polling</text>
+<text x="140" y="297" text-anchor="start" font-size="15" fill="#627087">Resumable history</text>
+<circle cx="70" cy="252.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<circle cx="340" cy="252.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<rect x="465" y="190" width="330" height="130" rx="17" fill="#fff" stroke="#bdc8d6" stroke-width="1.5"/>
+<g transform="translate(485 216)" fill="none" stroke="#16816d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 5 L3 15 L12 25 M24 5 L33 15 L24 25 M21 1 L15 29"/></g>
+<text x="535" y="224" text-anchor="start" font-size="18" fill="#253148">Import &amp; orchestration</text>
+<text x="535" y="251" text-anchor="start" font-size="15" fill="#627087">Apps Script · JavaScript V8</text>
+<text x="535" y="274" text-anchor="start" font-size="15" fill="#627087">Fetch / normalize / update</text>
+<text x="535" y="297" text-anchor="start" font-size="15" fill="#627087">LockService prevents overlap</text>
+<circle cx="465" cy="255.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<circle cx="795" cy="255.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<rect x="1000" y="190" width="340" height="130" rx="17" fill="#fff" stroke="#bdc8d6" stroke-width="1.5"/>
+<g transform="translate(1020 216)" fill="none" stroke="#16816d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="18" cy="16" r="13"/><circle cx="18" cy="16" r="7"/></g>
+<text x="1070" y="224" text-anchor="start" font-size="18" fill="#253148">Oura API</text>
+<text x="1070" y="251" text-anchor="start" font-size="15" fill="#627087">Daily + heart-rate data</text>
+<text x="1070" y="274" text-anchor="start" font-size="15" fill="#627087">Authorized personal account</text>
+<text x="1070" y="297" text-anchor="start" font-size="15" fill="#627087">Paginated responses</text>
+<circle cx="1000" cy="255.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<circle cx="1340" cy="255.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<rect x="70" y="420" width="270" height="120" rx="17" fill="#fff" stroke="#bdc8d6" stroke-width="1.5"/>
+<g transform="translate(90 446)" fill="none" stroke="#16816d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="10" cy="11" r="7"/><path d="M15 16L29 30 M22 23L27 18 M26 27L31 22"/></g>
+<text x="140" y="454" text-anchor="start" font-size="18" fill="#253148">Private credentials</text>
+<text x="140" y="481" text-anchor="start" font-size="15" fill="#627087">OAuth2 library</text>
+<text x="140" y="504" text-anchor="start" font-size="15" fill="#627087">Script Properties</text>
+<circle cx="70" cy="480.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<circle cx="340" cy="480.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<rect x="465" y="420" width="330" height="120" rx="17" fill="#fff" stroke="#bdc8d6" stroke-width="1.5"/>
+<g transform="translate(485 446)" fill="none" stroke="#16816d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<rect x="2" y="2" width="32" height="28" rx="4"/><path d="M2 12H34 M13 12V30 M24 12V30 M2 21H34"/></g>
+<text x="535" y="454" text-anchor="start" font-size="18" fill="#253148">Normalized history</text>
+<text x="535" y="481" text-anchor="start" font-size="15" fill="#627087">Google Sheets</text>
+<text x="535" y="504" text-anchor="start" font-size="15" fill="#627087">Date-based upsert</text>
+<text x="535" y="527" text-anchor="start" font-size="15" fill="#627087">One row per date</text>
+<circle cx="465" cy="480.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<circle cx="795" cy="480.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<rect x="1000" y="420" width="340" height="120" rx="17" fill="#fff" stroke="#bdc8d6" stroke-width="1.5"/>
+<g transform="translate(1020 446)" fill="none" stroke="#16816d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<rect x="2" y="5" width="32" height="27" rx="4"/><path d="M2 14H34 M11 1V9 M25 1V9 M10 20H15 M21 20H26 M10 26H15"/></g>
+<text x="1070" y="454" text-anchor="start" font-size="18" fill="#253148">Reports &amp; Year tracker</text>
+<text x="1070" y="481" text-anchor="start" font-size="15" fill="#627087">Day / week / month</text>
+<text x="1070" y="504" text-anchor="start" font-size="15" fill="#627087">Quarter / year</text>
+<text x="1070" y="527" text-anchor="start" font-size="15" fill="#627087">Missing values stay distinct</text>
+<circle cx="1000" cy="480.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<circle cx="1340" cy="480.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<rect x="70" y="630" width="270" height="116" rx="17" fill="#fff" stroke="#bdc8d6" stroke-width="1.5"/>
+<g transform="translate(90 656)" fill="none" stroke="#16816d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M7 2H28V31H7Z M12 9H23 M12 16H23 M12 23H21"/></g>
+<text x="140" y="664" text-anchor="start" font-size="18" fill="#253148">Sync Runs</text>
+<text x="140" y="691" text-anchor="start" font-size="15" fill="#627087">Status, dates and outcome</text>
+<text x="140" y="714" text-anchor="start" font-size="15" fill="#627087">Sanitized error category</text>
+<circle cx="70" cy="688.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<circle cx="340" cy="688.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<rect x="465" y="630" width="330" height="116" rx="17" fill="#fff" stroke="#bdc8d6" stroke-width="1.5"/>
+<g transform="translate(485 656)" fill="none" stroke="#16816d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+<rect x="1" y="4" width="34" height="25" rx="4"/><path d="M3 7L18 19L33 7"/></g>
+<text x="535" y="664" text-anchor="start" font-size="18" fill="#253148">Optional failure email</text>
+<text x="535" y="691" text-anchor="start" font-size="15" fill="#627087">MailApp · opt-in</text>
+<text x="535" y="714" text-anchor="start" font-size="15" fill="#627087">Repeated alerts suppressed</text>
+<text x="535" y="737" text-anchor="start" font-size="15" fill="#627087">Success resets alert marker</text>
+<circle cx="465" cy="688.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<circle cx="795" cy="688.0" r="5" fill="#fff" stroke="#a6b4c6" stroke-width="1.5"/>
+<text x="70" y="808" text-anchor="start" font-size="16" fill="#627087">Demo uses a separate workbook: Sandbox raw rows and fictional reports are separate sources.</text>
+<text x="45" y="897" text-anchor="start" font-size="15" fill="#627087">Solid lines: execution / data path. Dashed lines: credentials, monitoring or owner inspection.</text>
+<text x="45" y="925" text-anchor="start" font-size="13" fill="#627087">Source: apps-script/Code.gs, Metrics.gs, appsscript.json and docs/setup.md · checked 7 Dec 2026</text>
+</g></svg>
