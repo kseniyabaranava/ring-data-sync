@@ -15,9 +15,9 @@ CONTACT_FILES = {
     "scripts/check_publication.py",
 }
 REVIEWED_ASSETS = {
-    "docs/assets/ring-import-activity.svg": "0514fbe06348c280c648bef1b027d662686fea98cc25a80be6b994a49c587f4d",
-    "docs/assets/wrapped-integration.svg": "aad67b7d0db6132317fe69d7073b46c8c1c3552dbdb3170e952c946c8a569477",
-    "docs/assets/ring-data-flow.svg": "e3e2749c98b592667075c429380bc5a8eace882dbfc74f1430407063b35be0c9",
+    "docs/assets/ring-import-activity.svg": "49e45ee76caba850831f54d5b393f10d94eebd81837c8cc07a4c57e28687f9d0",
+    "docs/assets/wrapped-integration.svg": "255e3d4a88a84c131578f18c07b79e9141aa6d6025eb5a7806e4266180eb6a36",
+    "docs/assets/ring-data-flow.svg": "72149840a05c7d9c4bd5cca035b26bebdf401e4fe5bfd75468e279e28e942dd6",
     "docs/portfolio-covers/en-case-fitatu-data-sync.png": "dbc8b3e570ab9644f58141501681ea70deab5f3a336982a8bbb0c7149fc9fb5c",
     "docs/portfolio-covers/en-case-meeting-followup-review.png": "b6b465407f24548aa2a2b68e856a5d3ce5f00de6c314ffc03335c834ed3cd73b",
     "docs/portfolio-covers/en-case-product-delivery-toolkit.png": "a5014e7190f963b2cf98a64042bdf146aaddeda30b26694ba70b54de537b0265",
@@ -31,6 +31,12 @@ REVIEWED_ASSETS = {
     "docs/portfolio-covers/ru-case-product-delivery-toolkit.png": "f6cf9d7d0d9801762513cfb28bd0f038c92d0634630648c3324e08e7f89fadcd",
     "docs/portfolio-covers/ru-case-ring-data-sync.png": "34fb9babf3435221bb1ee04e352ab7147cdd03e9fd1c09b33d7a7657f03b3c91",
     "docs/evidence/daily-balance-synthetic.svg": "221df2ce8f2a254e22720c016419ad0f24774ff86d196d426d07ed5378eedb3c",
+}
+# Previously reviewed revisions remain valid when scanning Git history.
+REVIEWED_ASSET_VERSIONS = {
+    "docs/assets/ring-import-activity.svg": {"0514fbe06348c280c648bef1b027d662686fea98cc25a80be6b994a49c587f4d"},
+    "docs/assets/wrapped-integration.svg": {"aad67b7d0db6132317fe69d7073b46c8c1c3552dbdb3170e952c946c8a569477"},
+    "docs/assets/ring-data-flow.svg": {"e3e2749c98b592667075c429380bc5a8eace882dbfc74f1430407063b35be0c9"},
 }
 PRIVATE_FILE = re.compile(
     r"(?i)(?:^|/)(?:\.env(?:\.[^/]+)?|\.clasp\.json|credentials?\.json|"
@@ -68,7 +74,7 @@ def nul_paths(data):
 def scan(path, data):
     if PRIVATE_FILE.search(path):
         yield "private or credential filename"
-    if (ASSET.search(path) or b"\0" in data) and REVIEWED_ASSETS.get(path) != sha256(data).hexdigest():
+    if (ASSET.search(path) or b"\0" in data) and sha256(data).hexdigest() not in ({REVIEWED_ASSETS.get(path)} | REVIEWED_ASSET_VERSIONS.get(path, set())):
         yield "asset requires manual privacy review"
     body = data.decode("utf-8", errors="replace")
     if any(email != PUBLIC_EMAIL or path not in CONTACT_FILES for email in EMAIL.findall(body)):
