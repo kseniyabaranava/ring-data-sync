@@ -32,6 +32,12 @@ REVIEWED_ASSETS = {
     "docs/portfolio-covers/ru-case-ring-data-sync.png": "34fb9babf3435221bb1ee04e352ab7147cdd03e9fd1c09b33d7a7657f03b3c91",
     "docs/evidence/daily-balance-synthetic.svg": "221df2ce8f2a254e22720c016419ad0f24774ff86d196d426d07ed5378eedb3c",
 }
+# Previously reviewed revisions remain valid when scanning Git history.
+REVIEWED_ASSET_VERSIONS = {
+    "docs/assets/ring-import-activity.svg": {"0514fbe06348c280c648bef1b027d662686fea98cc25a80be6b994a49c587f4d"},
+    "docs/assets/wrapped-integration.svg": {"aad67b7d0db6132317fe69d7073b46c8c1c3552dbdb3170e952c946c8a569477"},
+    "docs/assets/ring-data-flow.svg": {"e3e2749c98b592667075c429380bc5a8eace882dbfc74f1430407063b35be0c9"},
+}
 PRIVATE_FILE = re.compile(
     r"(?i)(?:^|/)(?:\.env(?:\.[^/]+)?|\.clasp\.json|credentials?\.json|"
     r"(?:raw|private|exports?)(?:/|$))|\.(?:pem|p12|pfx|key)$"
@@ -68,7 +74,7 @@ def nul_paths(data):
 def scan(path, data):
     if PRIVATE_FILE.search(path):
         yield "private or credential filename"
-    if (ASSET.search(path) or b"\0" in data) and REVIEWED_ASSETS.get(path) != sha256(data).hexdigest():
+    if (ASSET.search(path) or b"\0" in data) and sha256(data).hexdigest() not in ({REVIEWED_ASSETS.get(path)} | REVIEWED_ASSET_VERSIONS.get(path, set())):
         yield "asset requires manual privacy review"
     body = data.decode("utf-8", errors="replace")
     if any(email != PUBLIC_EMAIL or path not in CONTACT_FILES for email in EMAIL.findall(body)):
