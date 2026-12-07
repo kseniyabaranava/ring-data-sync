@@ -15,9 +15,9 @@ CONTACT_FILES = {
     "scripts/check_publication.py",
 }
 REVIEWED_ASSETS = {
-    "docs/assets/ring-import-activity.svg": "49e45ee76caba850831f54d5b393f10d94eebd81837c8cc07a4c57e28687f9d0",
-    "docs/assets/wrapped-integration.svg": "255e3d4a88a84c131578f18c07b79e9141aa6d6025eb5a7806e4266180eb6a36",
-    "docs/assets/ring-data-flow.svg": "72149840a05c7d9c4bd5cca035b26bebdf401e4fe5bfd75468e279e28e942dd6",
+    "docs/assets/ring-import-activity.svg": "0514fbe06348c280c648bef1b027d662686fea98cc25a80be6b994a49c587f4d",
+    "docs/assets/wrapped-integration.svg": "aad67b7d0db6132317fe69d7073b46c8c1c3552dbdb3170e952c946c8a569477",
+    "docs/assets/ring-data-flow.svg": "e3e2749c98b592667075c429380bc5a8eace882dbfc74f1430407063b35be0c9",
     "docs/portfolio-covers/en-case-fitatu-data-sync.png": "dbc8b3e570ab9644f58141501681ea70deab5f3a336982a8bbb0c7149fc9fb5c",
     "docs/portfolio-covers/en-case-meeting-followup-review.png": "b6b465407f24548aa2a2b68e856a5d3ce5f00de6c314ffc03335c834ed3cd73b",
     "docs/portfolio-covers/en-case-product-delivery-toolkit.png": "a5014e7190f963b2cf98a64042bdf146aaddeda30b26694ba70b54de537b0265",
