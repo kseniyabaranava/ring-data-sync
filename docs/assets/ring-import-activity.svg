@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1590" viewBox="0 0 1440 1590" role="img" aria-labelledby="title desc">
+<title id="title">Ring Data Sync · UML activity view</title><desc id="desc">Personal import: start, bounded request, date-based update, reports, error logging and retry.</desc>
+<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#dce1e8"/></pattern>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#16816d"/></marker>
+<marker id="purple-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#7860ad"/></marker></defs>
+<rect width="1440" height="1590" fill="#f7f9fc"/><rect width="1440" height="1590" fill="url(#dots)"/>
+<g font-family="Arial, sans-serif" fill="#253148"><text x="44" y="53" font-size="28" font-weight="700">Ring Data Sync · UML activity view</text><text x="44" y="84" font-size="16" fill="#627087">Personal import: start, bounded request, date-based update, reports, error logging and retry.</text>
+<rect x="40" y="125" width="340" height="1380" fill="#f3f6fa" stroke="#b6c3d3"/><rect x="40" y="125" width="340" height="48" fill="#e6edf5" stroke="#b6c3d3"/>
+<text x="58" y="156" text-anchor="start" font-size="18" fill="#253148">User</text>
+<rect x="380" y="125" width="340" height="1380" fill="#fbfcfe" stroke="#b6c3d3"/><rect x="380" y="125" width="340" height="48" fill="#e6edf5" stroke="#b6c3d3"/>
+<text x="398" y="156" text-anchor="start" font-size="18" fill="#253148">Google Sheets</text>
+<rect x="720" y="125" width="340" height="1380" fill="#f3f6fa" stroke="#b6c3d3"/><rect x="720" y="125" width="340" height="48" fill="#e6edf5" stroke="#b6c3d3"/>
+<text x="738" y="156" text-anchor="start" font-size="18" fill="#253148">Apps Script</text>
+<rect x="1060" y="125" width="340" height="1380" fill="#fbfcfe" stroke="#b6c3d3"/><rect x="1060" y="125" width="340" height="48" fill="#e6edf5" stroke="#b6c3d3"/>
+<text x="1078" y="156" text-anchor="start" font-size="18" fill="#253148">Oura API</text>
+<circle cx="210" cy="207" r="7" fill="#253148"/>
+<path d="M210 215V240" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="210.0,240.0 215.0,229.0 205.0,229.0" fill="#16816d"/>
+<rect x="65" y="240" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="79" y="266" text-anchor="start" font-size="16" fill="#253148">Connect a personal account</text>
+<text x="79" y="289" text-anchor="start" font-size="14" fill="#627087">Separate private workbook</text>
+<path d="M210 308V354" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="210.0,354.0 215.0,343.0 205.0,343.0" fill="#16816d"/>
+<rect x="65" y="354" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="79" y="380" text-anchor="start" font-size="16" fill="#253148">Choose import or enable polling</text>
+<text x="79" y="403" text-anchor="start" font-size="14" fill="#627087">History / range / recent dates</text>
+<path d="M355 388H890V452" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="890.0,452.0 895.0,441.0 885.0,441.0" fill="#16816d"/>
+<rect x="745" y="452" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="759" y="478" text-anchor="start" font-size="16" fill="#253148">Acquire lock; select date window</text>
+<text x="759" y="501" text-anchor="start" font-size="14" fill="#627087">History cursor / recent four days</text>
+<path d="M890 520V554" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="890.0,554.0 895.0,543.0 885.0,543.0" fill="#16816d"/>
+<rect x="745" y="554" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="759" y="580" text-anchor="start" font-size="16" fill="#253148">Request authorized Oura records</text>
+<text x="759" y="603" text-anchor="start" font-size="14" fill="#627087">Collections + heart-rate pages</text>
+<path d="M1035 588H1085" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="1085.0,588.0 1074.0,583.0 1074.0,593.0" fill="#16816d"/>
+<rect x="1085" y="554" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="1099" y="580" text-anchor="start" font-size="16" fill="#253148">Return records or API error</text>
+<text x="1099" y="603" text-anchor="start" font-size="14" fill="#627087">Available dates and metrics</text>
+<path d="M1230 622V666H913" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="913.0,666.0 924.0,671.0 924.0,661.0" fill="#16816d"/>
+<path d="M890 650 L913 666 L890 682 L867 666Z" fill="#fff" stroke="#536e90" stroke-width="1.8"/>
+<path d="M890 682V725" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="890.0,725.0 895.0,714.0 885.0,714.0" fill="#16816d"/>
+<text x="938" y="710" text-anchor="middle" font-size="14" fill="#16816d">[success]</text>
+<rect x="745" y="725" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="759" y="751" text-anchor="start" font-size="16" fill="#253148">Normalize returned records</text>
+<text x="759" y="774" text-anchor="start" font-size="14" fill="#627087">Preserve zero / missing semantics</text>
+<path d="M745 759H695" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="695.0,759.0 706.0,764.0 706.0,754.0" fill="#16816d"/>
+<rect x="405" y="725" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="419" y="751" text-anchor="start" font-size="16" fill="#253148">Upsert raw rows by date</text>
+<text x="419" y="774" text-anchor="start" font-size="14" fill="#627087">Update existing dates, keep history</text>
+<path d="M550 793V828H890V857" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="890.0,857.0 895.0,846.0 885.0,846.0" fill="#16816d"/>
+<rect x="745" y="857" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="759" y="883" text-anchor="start" font-size="16" fill="#253148">Rebuild or queue report refresh</text>
+<text x="759" y="906" text-anchor="start" font-size="14" fill="#627087">Choose personal source by mode</text>
+<path d="M745 891H695" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="695.0,891.0 706.0,896.0 706.0,886.0" fill="#16816d"/>
+<rect x="405" y="857" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="419" y="883" text-anchor="start" font-size="16" fill="#253148">Show reports and Year tracker</text>
+<text x="419" y="906" text-anchor="start" font-size="14" fill="#627087">Five periods; selected data source</text>
+<path d="M550 925V971" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="550.0,971.0 555.0,960.0 545.0,960.0" fill="#16816d"/>
+<rect x="405" y="971" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="419" y="997" text-anchor="start" font-size="16" fill="#253148">Record OK in Sync Runs</text>
+<text x="419" y="1020" text-anchor="start" font-size="14" fill="#627087">History cursor advances on success</text>
+<path d="M550 1039V1080H890V1116" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="890.0,1116.0 895.0,1105.0 885.0,1105.0" fill="#16816d"/>
+<rect x="745" y="1116" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="759" y="1142" text-anchor="start" font-size="16" fill="#253148">Release lock; reset alert marker</text>
+<text x="759" y="1165" text-anchor="start" font-size="14" fill="#627087">Polling or next history batch</text>
+<path d="M890 1184V1234" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="890.0,1234.0 895.0,1223.0 885.0,1223.0" fill="#16816d"/>
+<circle cx="890" cy="1248" r="12" fill="#fff" stroke="#253148" stroke-width="2"/><circle cx="890" cy="1248" r="7" fill="#253148"/>
+<path d="M867 666H390V1170H405" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="405.0,1170.0 394.0,1165.0 394.0,1175.0" fill="#16816d"/>
+<text x="593" y="653" text-anchor="middle" font-size="13" fill="#627087">[request failed]</text>
+<rect x="405" y="1136" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="419" y="1162" text-anchor="start" font-size="16" fill="#253148">Record ERROR in Sync Runs</text>
+<text x="419" y="1185" text-anchor="start" font-size="14" fill="#627087">Failure may follow a partial write</text>
+<path d="M550 1204V1320H745" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="745.0,1320.0 734.0,1315.0 734.0,1325.0" fill="#16816d"/>
+<rect x="745" y="1286" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
+<text x="759" y="1312" text-anchor="start" font-size="16" fill="#253148">Apply failure policy; release lock</text>
+<text x="759" y="1335" text-anchor="start" font-size="14" fill="#627087">Optional email; history retry / pause</text>
+<path d="M890 1354V1390H210V422" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<polygon points="210.0,422.0 205.0,433.0 215.0,433.0" fill="#16816d"/>
+<text x="224" y="1374" text-anchor="start" font-size="14" fill="#627087">Retry after resolving the error; repeated import updates dates</text>
+<text x="47" y="1546" text-anchor="start" font-size="14" fill="#627087">Simplified view: later normalize/write/report errors use the same failure handler; a partial write is possible.</text>
+<text x="47" y="1572" text-anchor="start" font-size="14" fill="#627087">History pauses after three non-pagination failures. Credentials and personal values are omitted.</text>
+</g></svg>
