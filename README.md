@@ -2,7 +2,7 @@
 
 Keep your Oura Ring history in a Google Sheet you control. Track sleep, activity, readiness, heart rate, stress and recovery, and compare your data over weeks, months, quarters and years.
 
-I built this because devices and apps change, but I want my history to stay useful.
+I developed this with Codex to keep my Oura history useful as devices and apps change. It is the public Oura component of **My Life in Data**, part of my **Me, Myself & I** portfolio. I define the requirements, structure the reporting workflow, and verify updates from source records through the final reports. The [case study](docs/portfolio-case.md) explains the wider project, my contribution, technical decisions and defects that shaped the requirements.
 
 [Release v0.1.0](https://github.com/kseniyabaranava/ring-data-sync/releases/tag/v0.1.0) · [Portfolio case](docs/portfolio-case.md) · [Getting started](docs/setup.md) · [Documentation](docs/wiki.md)
 
