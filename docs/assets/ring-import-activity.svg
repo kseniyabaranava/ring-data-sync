@@ -14,6 +14,8 @@
 <rect x="1060" y="125" width="340" height="1380" fill="#fbfcfe" stroke="#b6c3d3"/><rect x="1060" y="125" width="340" height="48" fill="#e6edf5" stroke="#b6c3d3"/>
 <text x="1078" y="156" text-anchor="start" font-size="18" fill="#253148">Oura API</text>
 <circle cx="210" cy="207" r="7" fill="#253148"/>
+<rect x="235" y="191" width="100" height="28" rx="14" fill="#7860ad"/>
+<text x="285.0" y="210" text-anchor="middle" font-size="13" fill="#ffffff">START</text>
 <path d="M210 215V240" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
 <polygon points="210.0,240.0 215.0,229.0 205.0,229.0" fill="#16816d"/>
 <rect x="65" y="240" width="290" height="68" rx="12" fill="#fff" stroke="#536e90" stroke-width="1.6"/>
@@ -76,6 +78,8 @@
 <path d="M890 1184V1234" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
 <polygon points="890.0,1234.0 895.0,1223.0 885.0,1223.0" fill="#16816d"/>
 <circle cx="890" cy="1248" r="12" fill="#fff" stroke="#253148" stroke-width="2"/><circle cx="890" cy="1248" r="7" fill="#253148"/>
+<rect x="919" y="1234" width="225" height="28" rx="14" fill="#16816d"/>
+<text x="1031.5" y="1253" text-anchor="middle" font-size="13" fill="#ffffff">END · RUN COMPLETE</text>
 <path d="M867 666H390V1170H405" fill="none" stroke="#16816d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
 <polygon points="405.0,1170.0 394.0,1165.0 394.0,1175.0" fill="#16816d"/>
 <text x="593" y="653" text-anchor="middle" font-size="13" fill="#627087">[request failed]</text>
