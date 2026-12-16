@@ -68,9 +68,7 @@ function runDemo() {
 }
 
 function syncRecent() {
-  const ss = getSpreadsheet_();
-  const today = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
-  sync_('personal', shiftDay_(today, -3), shiftDay_(today, 1));
+  sync_('personal');
 }
 
 // First customer shipments began in November 2015. Empty months do not end the scan.
@@ -300,6 +298,14 @@ function sync_(mode, first, end, replaceRange, history) {
     styleHeading_(log, 1, 6, false);
     let detail = 'Unexpected error. Review configuration and try again.';
     try {
+      detail = 'Invalid spreadsheet time zone. Open File → Settings and save a valid time zone.';
+      const zone = sheet.getSpreadsheetTimeZone();
+      if (!zone) throw new Error(detail);
+      const today = Utilities.formatDate(new Date(), zone, 'yyyy-MM-dd');
+      if (first === undefined && end === undefined) {
+        first = shiftDay_(today, -3);
+        end = shiftDay_(today, 1);
+      }
       let token = 'demo';
       if (mode === 'personal') {
         detail = 'Oura authentication failed. Check your connection.';
@@ -313,7 +319,7 @@ function sync_(mode, first, end, replaceRange, history) {
         data[collection] = fetchOura_(mode, collection, first, end, token);
       }
       detail = 'Failed while fetching heartrate. Check Oura permissions.';
-      data.heartrate = fetchHeartRate_(mode, first, end, token, sheet.getSpreadsheetTimeZone());
+      data.heartrate = fetchHeartRate_(mode, first, end, token, zone);
       const incoming = normalizeOura_(data);
       if (mode === 'sandbox' && !incoming.length) throw new Error('Sandbox returned no records');
       detail = 'Could not update the spreadsheet. Run the same import again.';
@@ -332,11 +338,13 @@ function sync_(mode, first, end, replaceRange, history) {
       log.appendRow([new Date(), history ? 'history' : mode, first, shiftDay_(end, -1), 'OK', incoming.length + ' days received']);
       SpreadsheetApp.flush();
       if (mode === 'personal' && !history) properties.deleteProperty('SYNC_ALERT_SENT_PERSONAL');
-      const today = Utilities.formatDate(new Date(), sheet.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
       if (first <= shiftDay_(today, -3) && end > today) properties.setProperty('LAST_REFRESH_' + mode, today);
     } catch (error) {
-      const message = /^[a-z_]+ (?:HTTP \d{3}|pagination limit)$/.test(error.message) ? error.message : detail;
-      log.appendRow([new Date(), mode, first, shiftDay_(end, -1), 'ERROR', message]);
+      let message = /^[a-z_]+ (?:HTTP \d{3}|pagination limit)$/.test(error.message) ? error.message : detail;
+      if (mode === 'personal' && /^heartrate HTTP (401|403)$/.test(message)) {
+        message += '. Reconnect Oura and grant the heartrate permission.';
+      }
+      log.appendRow([new Date(), mode, first || '', end ? shiftDay_(end, -1) : '', 'ERROR', message]);
       if (mode === 'personal' && !history) sendSyncFailureAlert_(properties, 'PERSONAL');
       throw new Error(message);
     }
