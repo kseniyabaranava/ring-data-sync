@@ -225,3 +225,29 @@ test('Sandbox retains API rows while reports and chart refresh use the fictional
   assert.equal(controls.chart.isExample, true);
   assert.deepEqual(controls.chart.rows, example.rows);
 });
+
+test('invalid spreadsheet time zone stops the first import before sending Oura requests', () => {
+  const {ctx, runs, raw} = install();
+  ctx.getSpreadsheet_().getSpreadsheetTimeZone = () => 'Invalid/Zone';
+  ctx.Utilities.formatDate = () => { throw Error('Invalid argument: timeZone'); };
+  let requests = 0;
+  ctx.fetchOura_ = () => { requests++; return []; };
+
+  assert.throws(() => ctx.syncRecent(), /File → Settings/);
+  assert.equal(requests, 0);
+  assert.deepEqual(raw.rows, []);
+  assert.match(runs.at(-1).at(-1), /File → Settings/);
+});
+
+for (const status of [401, 403]) {
+  test('first heart-rate import explains how to recover from HTTP ' + status, () => {
+    const {ctx, runs, raw} = install();
+    ctx.UrlFetchApp = {fetch: () => ({getResponseCode: () => status})};
+    ctx.fetchHeartRate_ = () => ctx.fetchPages_('https://example.test/fixture', 'fixture', 'heartrate', item => item);
+
+    assert.throws(() => ctx.syncRecent(), /reconnect Oura.*heartrate/i);
+    assert.deepEqual(raw.rows, []);
+    assert.match(runs.at(-1).at(-1), new RegExp('heartrate HTTP ' + status));
+    assert.match(runs.at(-1).at(-1), /reconnect Oura.*heartrate/i);
+  });
+}
