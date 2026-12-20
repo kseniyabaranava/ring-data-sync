@@ -656,8 +656,11 @@ function writeYearTracker_(ss, example) {
   }
   palette.forEach((color,i) => add(38,'=AND(ISNUMBER(B38),B38='+(i+1)+',N("RDS_TRACKER_BALANCE")=0)',color));
   const starts = example ? "'" + SAMPLE_TAB + "'!T2:T" : "'Cycle inputs'!A2:A";
-  cycleColors.forEach((color,i) => add(54,'=AND(ISNUMBER(B54),MOD(COUNTIF(INDIRECT("'+starts+
-    '"),"<="&DATE(YEAR(TODAY()),ROW()-53,COLUMN()-1))-1,3)='+i+',N("RDS_TRACKER_CYCLE")=0)',color));
+  const dates = 'INDIRECT("' + starts + '")';
+  const date = 'DATE(YEAR(TODAY()),ROW()-53,COLUMN()-1)';
+  const count = 'COUNTUNIQUEIFS(' + dates + ',' + dates + ',">0",' + dates + ',"<="&' + date + ')';
+  cycleColors.forEach((color,i) => add(54,'=AND(ISNUMBER(B54),MOD(' + count +
+    '-1,3)=' + i + ',N("RDS_TRACKER_CYCLE")=0)',color));
   tab.setConditionalFormatRules(rules);
 }
 
