@@ -19,6 +19,22 @@ test('the portable five-year demo is complete and uses separate example cycles',
 
 });
 
+test('cycle formulas select one source before rendering on each mode switch', () => {
+  const personal = "'Cycle inputs'!A2:A";
+  const sample = "'Example data'!T2:T";
+  for (const example of [false, true, false]) {
+    const views = ctx.periodViews_('TODAY()', example);
+    const formulas = [
+      views[0].rows.flat().find(cell => String(cell).includes('starts,')),
+      ...views.slice(-2).map(view => view.cycleAverage)
+    ];
+    for (const formula of formulas) {
+      assert.ok(formula.includes(example ? sample : personal));
+      assert.ok(!formula.includes(example ? personal : sample));
+    }
+  }
+});
+
 test('demo reports use Example data instead of raw Sandbox records', () => {
   const reports = {};
   const raw = 'Raw Data from Oura';

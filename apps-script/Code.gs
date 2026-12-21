@@ -524,7 +524,7 @@ function finalizeReportPages_(ss,rows,source) {
   const expected = rows.length && rows[rows.length-1][0];
   if (expected && day.getRange('A4').getDisplayValue() !== expected &&
       day.getRange('A4').getValue() !== expected) throw new Error('Report date check failed');
-  const views = periodViews_('TODAY()');
+  const views = periodViews_('TODAY()', example);
   const periods = summarize_(rows);
   const counts = [rows.length, ...periods.map(group => group.length)];
   const firstRows = [4,4,3,3,3];
@@ -661,8 +661,7 @@ function writeYearTracker_(ss, example) {
   tab.setConditionalFormatRules(rules);
 }
 
-function cycleAverageFormula_(quarterly, firstRow) {
-  const starts = "'Cycle inputs'!A2:A";
+function cycleAverageFormula_(quarterly, firstRow, starts) {
   const period = quarterly ? 'YEAR(lastDay)&"-Q"&ROUNDUP(MONTH(lastDay)/3)' : 'TO_TEXT(YEAR(lastDay))';
   return '=IFERROR(LET(dates,SORT(UNIQUE(FILTER(' + starts + ',ISNUMBER(' + starts + ')))),'
     + 'idx,SEQUENCE(ROWS(dates)-1),lengths,MAP(idx,LAMBDA(i,INDEX(dates,i+1)-INDEX(dates,i))),'
@@ -670,7 +669,8 @@ function cycleAverageFormula_(quarterly, firstRow) {
     + 'MAP(A' + firstRow + ':A,LAMBDA(p,IF(p="","",IFERROR(AVERAGE(FILTER(lengths,periods=TO_TEXT(p))),""))))),"")';
 }
 
-function periodViews_(anchor) {
+function periodViews_(anchor, example = false) {
+  const starts = example ? "'" + SAMPLE_TAB + "'!T2:T" : "'Cycle inputs'!A2:A";
   const columns = ['Sleep (h)', 'Sleep score', 'Steps', 'Activity score', 'Readiness'];
   return ['Daily', ...PERIODS].map(source => {
     const daily = source === 'Daily';
@@ -709,7 +709,7 @@ function periodViews_(anchor) {
     if (daily) band[18] = 'Cycle';
     rows[headerRow-2] = band;
     if (weekly) rows[headerRow] = order.map(i => rows[headerRow][i]);
-    const cycle = "MAP(" + a + ",LAMBDA(d,IF(d=\"\",\"\",IFERROR(LET(n,IF(ISNUMBER(d),d,DATEVALUE(d)),starts,'Cycle inputs'!A2:A,n-MAX(FILTER(starts,ISNUMBER(starts),starts<=n))+1),\"\"))))";
+    const cycle = "MAP(" + a + ",LAMBDA(d,IF(d=\"\",\"\",IFERROR(LET(n,IF(ISNUMBER(d),d,DATEVALUE(d)),starts," + starts + ",n-MAX(FILTER(starts,ISNUMBER(starts),starts<=n))+1),\"\"))))";
     const duration = range => 'IF(ISNUMBER(' + range + '),' + range + '/60,"")';
     const sourceColumns = daily
       ? 'Daily!B2:I,' + duration('Daily!J2:J') + ',Daily!K2:L,' + duration('Daily!M2:N') + ',Daily!O2:R,' + cycle
@@ -731,7 +731,7 @@ function periodViews_(anchor) {
       // The period data spills from A. The independent cycle formula belongs in the next column.
     }
     const cycleAverage = source === 'Quarterly' || source === 'Yearly'
-      ? cycleAverageFormula_(source === 'Quarterly', headerRow+1) : null;
+      ? cycleAverageFormula_(source === 'Quarterly', headerRow+1, starts) : null;
     return {cycleAverage, name:(daily ? 'Day' : key) + ' view', rows, order, sections, headerRow, width:rows[headerRow-1].length};
 
   });
@@ -764,7 +764,7 @@ function updatePeriodViews_(ss, mode) {
       }
     }
   }
-  for (const [index, view] of periodViews_(anchor).entries()) {
+  for (const [index, view] of periodViews_(anchor, mode === 'example').entries()) {
     const tab = ss.getSheetByName(view.name) || ss.insertSheet(view.name, index + 1);
     if (index === 0 && tab.getRange('A2').getValue() === 'Date') tab.insertRowsBefore(1,1);
     if (index === 0 && tab.getRange('A4').getValue() === 'Date' && tab.getRange(2,1,1,view.width).isBlank()) {
@@ -772,12 +772,7 @@ function updatePeriodViews_(ss, mode) {
       tab.deleteRow(2);
     }
     if (index === 0) view.rows[0] = [mode === 'example' ? 'Daily observations · fictional example' : 'Daily observations · Oura'];
-    if (mode === 'example') {
-      view.rows = view.rows.map(row => row.map(cell => typeof cell === 'string' && cell.startsWith('=') ?
-        cell.replace(/'Cycle inputs'!A2:A/g, "'Example data'!T2:T") : cell));
-      if (view.cycleAverage) view.cycleAverage = view.cycleAverage.replace(/'Cycle inputs'!A2:A/g, "'Example data'!T2:T");
-    }
-        // Remove the old intro only when both generated rows are present.
+    // Remove the old intro only when both generated rows are present.
     if (index >= 2 && /^(MONTHLY|QUARTERLY|YEARLY) ANALYSIS$/.test(tab.getRange('A1').getValue()) &&
         String(tab.getRange('A2').getValue()).startsWith('Oura observations')) {
       tab.deleteRows(1, 2);
