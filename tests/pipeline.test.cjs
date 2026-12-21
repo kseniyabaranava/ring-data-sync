@@ -8,6 +8,7 @@ function install() {
   const properties = {
     getProperty: key => values.get(key),
     setProperty: (key, value) => values.set(key, value),
+    setProperties: entries => Object.entries(entries).forEach(([k,v]) => values.set(k,v)),
     deleteProperty: key => values.delete(key),
   };
   const tabs = new Map();
@@ -21,7 +22,7 @@ function install() {
       const tab = {
         rows: [],
         getLastRow() { return this.rows.length + 1; },
-        getRange: () => ({setNumberFormat() {}}),
+        getRange: () => ({setNumberFormat() {}, getValues: () => tab.rows}),
       };
       tabs.set(name, tab);
       return tab;
@@ -77,7 +78,7 @@ function install() {
   ctx.exampleSource_ = () => example;
   ctx.writeGrid_ = (tab, headers, rows) => { tab.rows = rows; tab.headers = headers; };
   ctx.updatePeriodViews_ = (_, source) => { controls.reportMode = source; };
-  ctx.queueChartBuild_ = (_, source) => values.set('PENDING_CHART_SOURCE', source);
+  ctx.ScriptApp.newTrigger = () => ({timeBased() {return this;}, everyMinutes() {return this;}, create() {}});
   ctx.writeYearTracker_ = (_, isExample) => {
     const rows = tabs.get('Daily').rows;
     if (controls.chartError) {
@@ -251,3 +252,39 @@ for (const status of [401, 403]) {
     assert.match(runs.at(-1).at(-1), /reconnect Oura.*heartrate/i);
   });
 }
+
+test('interruption after Weekly preserves work and a partial period cannot pass verification', () => {
+  const {ctx, raw, values, tabs} = install();
+  raw.rows = [['2025-01-01', 80]];
+  const write = ctx.writeGrid_;
+  ctx.writeGrid_ = (tab, ...args) => {
+    write(tab, ...args);
+    if (tab === tabs.get('Weekly')) throw Error('interrupted');
+  };
+  assert.throws(() => ctx.buildSourceReports_(ctx.getSpreadsheet_(), raw, 'raw'), /interrupted/);
+  assert.equal(values.get('PENDING_HISTORY_REPORTS'), 'true');
+  raw.rows.push(['2025-01-02', 70]);
+  ctx.writeGrid_ = write;
+  ctx.finishSourceCharts();
+  assert.equal(tabs.get('Weekly').rows[0][1], 75);
+  assert.equal(values.get('REPORT_REVISION'), '1');
+  ctx.queueChartBuild_(ctx.getSpreadsheet_(), 'raw');
+  tabs.get('Yearly').rows[0][1] = 0;
+  assert.throws(() => ctx.finishSourceCharts(), /mismatch/);
+  assert.equal(values.get('REPORT_REVISION'), '1');
+  ctx.finishSourceCharts();
+  assert.equal(values.get('REPORT_REVISION'), '2');
+  assert.equal(tabs.get('Yearly').rows[0][1], 75);
+});
+
+test('superseded chart work cannot acknowledge a newer revision', () => {
+  const {ctx, values, controls, raw} = install();
+  raw.rows = [['2025-01-01', 80]];
+  const book = ctx.getSpreadsheet_();
+  ctx.buildSourceReports_(book, raw, 'raw');
+  ctx.writeYearTracker_ = () => ctx.queueChartBuild_(book, 'example', true);
+  ctx.finishSourceCharts();
+  assert.equal(values.get('PENDING_CHART_SOURCE'), 'example');
+  assert.equal(values.has('REPORT_REVISION'), false);
+  assert.equal(controls.published, undefined);
+});

@@ -332,8 +332,7 @@ function sync_(mode, first, end, replaceRange, history) {
         buildSourceReports_(sheet, raw, source);
       } else if (incoming.length) {
         // Coalesce history batches and rebuild from the latest raw rows in the report worker.
-        properties.setProperty('PENDING_HISTORY_REPORTS', 'true');
-        queueChartBuild_(sheet, source);
+        queueChartBuild_(sheet, source, true);
       }
       log.appendRow([new Date(), history ? 'history' : mode, first, shiftDay_(end, -1), 'OK', incoming.length + ' days received']);
       SpreadsheetApp.flush();
@@ -450,7 +449,7 @@ function refreshSourceReports() {
     const data=ss.getSheetByName('Daily');
     const years=ss.getSheetByName('Year view');
     const day=ss.getSheetByName('Day view');
-    if (target && data && years && day && readSourceRows_(target).length &&
+    if (!props.getProperty('PENDING_HISTORY_REPORTS') && target && data && years && day && readSourceRows_(target).length &&
         JSON.stringify(readSourceRows_(target))===JSON.stringify(readSourceRows_(data)) &&
         years.getRange('A2').getValue()==='Year' && years.getRange('A3').getDisplayValue() && day.getRange('A3').getValue()==='Date') {
       queueChartBuild_(ss,source);
@@ -459,7 +458,8 @@ function refreshSourceReports() {
   finishSourceCharts();
 }
 
-function buildSourceReports_(ss, raw, source) {
+function buildSourceReports_(ss, raw, source, resume = false) {
+  if (!resume) queueChartBuild_(ss, source, true);
   const sample = exampleSource_(ss);
   const example = source === 'example';
   const rows = readSourceRows_(example ? sample : raw).sort((a,b) => a[0].localeCompare(b[0]));
@@ -474,17 +474,37 @@ function buildSourceReports_(ss, raw, source) {
     writeGrid_(tab, headers, aggregates[i]);
   });
   updatePeriodViews_(ss, example ? 'example' : 'personal');
-  queueChartBuild_(ss, source);
+  SpreadsheetApp.flush();
   PropertiesService.getScriptProperties().deleteProperty('PENDING_HISTORY_REPORTS');
 }
 
 // Keep the existing handler name so installed triggers can finish queued work.
-function queueChartBuild_(ss, source) {
+function queueChartBuild_(ss, source, rebuild = false) {
   const props = PropertiesService.getScriptProperties();
-  props.setProperty('PENDING_CHART_SOURCE',source);
+  const revision = String(Number(props.getProperty('REPORT_SEQUENCE') || 0) + 1);
+  props.setProperties({
+    REPORT_SEQUENCE: revision,
+    PENDING_CHART_SOURCE: source,
+    PENDING_HISTORY_REPORTS: rebuild ? 'true' : ''
+  });
   if (!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='finishSourceCharts')) {
     ScriptApp.newTrigger('finishSourceCharts').timeBased().everyMinutes(5).create();
   }
+}
+
+function verifyPeriodRows_(ss, rows) {
+  const periods = summarize_(rows);
+  return PERIODS.every((name, i) => {
+    const tab = ss.getSheetByName(name);
+    const expected = periods[i];
+    if (!tab || !expected.length || tab.getLastRow() !== expected.length + 1) return false;
+    const actual = tab.getRange(2, 1, expected.length, expected[0].length).getValues();
+    return expected.every((row, r) => row.every((value, c) => {
+      const found = actual[r][c];
+      return value === found || (Number.isFinite(value) && Number.isFinite(found) &&
+        Math.abs(value - found) <= 1e-12 * Math.max(1, Math.abs(value)));
+    }));
+  });
 }
 
 function finishSourceCharts() {
@@ -495,17 +515,25 @@ function finishSourceCharts() {
   try {
     source = props.getProperty('PENDING_CHART_SOURCE');
     if (!source) return;
+    const revision = props.getProperty('REPORT_SEQUENCE') || '0';
     const ss = getSpreadsheet_();
     if (props.getProperty('PENDING_HISTORY_REPORTS')) {
-      buildSourceReports_(ss, ss.getSheetByName(RAW_TAB), source);
+      buildSourceReports_(ss, ss.getSheetByName(RAW_TAB), source, true);
       SpreadsheetApp.flush();
     }
     const rows=readSourceRows_(ss.getSheetByName('Daily'));
         // Check that the calculation sheet matches the selected source before refreshing the tracker.
     const expectedRows=readSourceRows_(ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB));
-    if (!rows.length || JSON.stringify(rows)!==JSON.stringify(expectedRows)) throw new Error('Report source mismatch');
+    if (!rows.length || JSON.stringify(rows)!==JSON.stringify(expectedRows) || !verifyPeriodRows_(ss, rows)) {
+      props.setProperty('PENDING_HISTORY_REPORTS', 'true');
+      throw new Error('Report source mismatch');
+    }
     writeYearTracker_(ss, source==='example');
-    finalizeReportPages_(ss,rows,source);
+    if (revision !== (props.getProperty('REPORT_SEQUENCE') || '0') ||
+        source !== props.getProperty('PENDING_CHART_SOURCE')) return;
+    finalizeReportPages_(ss,rows,source,revision);
+    SpreadsheetApp.flush();
+    props.setProperties({REPORT_SOURCE: source, REPORT_REVISION: revision});
     props.deleteProperty('PENDING_CHART_SOURCE');
     if (source === 'raw') props.deleteProperty('SYNC_ALERT_SENT_REPORTS');
     for (const t of ScriptApp.getProjectTriggers()) {
@@ -517,7 +545,7 @@ function finishSourceCharts() {
   } finally { lock.releaseLock(); }
 }
 
-function finalizeReportPages_(ss,rows,source) {
+function finalizeReportPages_(ss,rows,source,revision) {
   const example=source==='example';
   SpreadsheetApp.flush();
   const day = ss.getSheetByName('Day view');
@@ -559,13 +587,8 @@ function finalizeReportPages_(ss,rows,source) {
     styleHeading_(status,1,9,false);
     PropertiesService.getDocumentProperties().setProperty(statusKey,'1');
   }
-  status.getRange('H2:I5').setValues([
-    ['Report source',example ? 'Fictional example' : 'Raw Data from Oura'],
-    ['Dates in reports',rows.length],['Last report check',new Date()],
-    ['Checked','Source rows, five report schemas and Year tracker']]);
   const start = ss.getSheetByName('Start here');
   if (start && start.getRange('A1').getValue()==='Ring Data Sync' && !start.isSheetHidden()) start.hideSheet();
-  PropertiesService.getScriptProperties().setProperty('REPORT_SOURCE', source);
   // Remove only the generated legacy sheets with their expected signature.
   for (const [name,signature] of [['Dashboard','Ring Data Sync'],['Daily balance','Daily balance']]) {
     const tab = ss.getSheetByName(name);
@@ -575,6 +598,10 @@ function finalizeReportPages_(ss,rows,source) {
     const tab=ss.getSheetByName(name);
     if (tab && tab.getIndex() !== i+1) { ss.setActiveSheet(tab); ss.moveActiveSheet(i+1); }
   }
+  status.getRange('H2:I5').setValues([
+    ['Report source',example ? 'Fictional example' : 'Raw Data from Oura'],
+    ['Dates in reports',rows.length],['Last report check',new Date()],
+    ['Checked','Revision ' + revision + ' · source, periods and Year tracker']]);
 }
 
 // Formula-backed views stay current when the sync replaces the underlying rows.

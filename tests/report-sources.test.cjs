@@ -41,6 +41,7 @@ test('demo reports use Example data instead of raw Sandbox records', () => {
   const example = 'Example data';
   const exampleRows = [['2022-01-01', 6000], ['2026-12-31', 8000]];
   const sandbox = {
+    SpreadsheetApp: {flush() {}},
     PropertiesService: {getScriptProperties: () => ({deleteProperty() {}})},
   };
   vm.runInNewContext(fs.readFileSync('apps-script/Metrics.gs', 'utf8'), sandbox);
@@ -151,6 +152,7 @@ test('report worker retries after tracker failure and finishes with the latest s
   const sandbox = {
     PropertiesService: {getScriptProperties: () => ({
       getProperty: key => values.get(key),
+      setProperties: entries => Object.entries(entries).forEach(([k,v]) => values.set(k,v)),
       deleteProperty: key => values.delete(key),
     })},
     LockService: {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})},
@@ -171,6 +173,7 @@ test('report worker retries after tracker failure and finishes with the latest s
     assert.deepEqual(rows, raw);
     if (++chartAttempts === 1) throw Error('Chart update interrupted');
   };
+  sandbox.verifyPeriodRows_ = () => true;
   sandbox.finalizeReportPages_ = (_, rows, source) => {
     assert.deepEqual(rows, raw);
     assert.equal(source, 'raw');
