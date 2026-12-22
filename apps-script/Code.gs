@@ -508,12 +508,14 @@ function verifyPeriodRows_(ss, rows) {
   });
 }
 
-function finishSourceCharts() {
+function finishSourceCharts(event) {
   const lock=LockService.getScriptLock();
   if (!lock.tryLock(1000)) return;
   const props = PropertiesService.getScriptProperties();
   let source;
   try {
+    if (event && event.triggerUid && !ScriptApp.getProjectTriggers().some(t =>
+      t.getHandlerFunction() === 'finishSourceCharts' && t.getUniqueId() === String(event.triggerUid))) return;
     source = props.getProperty('PENDING_CHART_SOURCE');
     if (!source) return;
     const revision = props.getProperty('REPORT_SEQUENCE') || '0';
@@ -523,7 +525,7 @@ function finishSourceCharts() {
       SpreadsheetApp.flush();
     }
     const rows=readSourceRows_(ss.getSheetByName('Daily'));
-        // Check that the calculation sheet matches the selected source before refreshing the tracker.
+    // Check that the calculation sheet matches the selected source before refreshing the tracker.
     const expectedRows=readSourceRows_(ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB));
     if (!rows.length || JSON.stringify(rows)!==JSON.stringify(expectedRows) || !verifyPeriodRows_(ss, rows)) {
       props.setProperty('PENDING_HISTORY_REPORTS', 'true');
@@ -534,6 +536,8 @@ function finishSourceCharts() {
         source !== props.getProperty('PENDING_CHART_SOURCE')) return;
     finalizeReportPages_(ss,rows,source,revision);
     SpreadsheetApp.flush();
+    if (revision !== (props.getProperty('REPORT_SEQUENCE') || '0') ||
+        source !== props.getProperty('PENDING_CHART_SOURCE')) return;
     props.setProperties({REPORT_SOURCE: source, REPORT_REVISION: revision});
     props.deleteProperty('PENDING_CHART_SOURCE');
     if (source === 'raw') props.deleteProperty('SYNC_ALERT_SENT_REPORTS');
@@ -546,10 +550,33 @@ function finishSourceCharts() {
   } finally { lock.releaseLock(); }
 }
 
+function verifyTracker_(tab, rows, year) {
+  const values = tab.getRange('B6:AF65').getValues();
+  const byDay = new Map(rows.map(row => [row[0], row]));
+  for (const [section, formula] of yearTrackerFormulas_().entries()) {
+    if (tab.getRange(6 + section * 16, 2).getFormula() !== formula) return false;
+    for (let month = 1; month <= 12; month++) {
+      for (let day = 1; day <= 31; day++) {
+        const key = year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        const row = byDay.get(key);
+        const value = values[section * 16 + month - 1][day - 1];
+        if (value !== '' && !Number.isFinite(value)) return false;
+        if (!row && value !== '') return false;
+        if (section < 2 && value !== (row?.[section === 0 ? 2 : 4] ?? '')) return false;
+      }
+    }
+  }
+  return true;
+}
+
 function finalizeReportPages_(ss,rows,source,revision) {
   const example=source==='example';
   SpreadsheetApp.flush();
   const day = ss.getSheetByName('Day view');
+  const tracker = ss.getSheetByName('Year tracker');
+  // Use the sheet's YEAR(TODAY()) result, including at a local year boundary.
+  const year = tracker.getRange('A1').getDisplayValue().slice(0, 4);
+  if (!/^\d{4}$/.test(year) || !verifyTracker_(tracker, rows, year)) throw Error('Tracker readback failed');
   const expected = rows.length && rows[rows.length-1][0];
   if (expected && day.getRange('A4').getDisplayValue() !== expected &&
       day.getRange('A4').getValue() !== expected) throw new Error('Report date check failed');

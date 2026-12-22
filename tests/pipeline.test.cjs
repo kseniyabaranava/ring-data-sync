@@ -288,3 +288,16 @@ test('superseded chart work cannot acknowledge a newer revision', () => {
   assert.equal(values.has('REPORT_REVISION'), false);
   assert.equal(controls.published, undefined);
 });
+
+test('retired triggers and superseded finalization cannot acknowledge queued work', () => {
+  const {ctx, raw, values, controls} = install();
+  const book = ctx.getSpreadsheet_();
+  raw.rows = [['2025-01-01', 80]];
+  ctx.buildSourceReports_(book, raw, 'raw');
+  ctx.finishSourceCharts({triggerUid:'retired'});
+  assert.equal(controls.published, undefined);
+  ctx.finalizeReportPages_ = () => ctx.queueChartBuild_(book, 'example', true);
+  ctx.finishSourceCharts();
+  assert.equal(values.get('PENDING_CHART_SOURCE'), 'example');
+  assert.equal(values.has('REPORT_REVISION'), false);
+});

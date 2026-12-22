@@ -269,3 +269,21 @@ test('period boundaries stay ISO strings when Sheets parses the grid', () => {
   const rows = ctx.summarize_([['2026-01-01', 7]])[0];
   ctx.writeGrid_(sheet, ['Period', ...rows[0].slice(1).map(() => '')], rows);
 });
+
+test('tracker readback catches wrong values, formula errors and missing anchors', () => {
+  const grid = Array.from({length:60}, () => Array(31).fill(''));
+  const formulas = ctx.yearTrackerFormulas_();
+  const tab = {getRange: r => ({getValues: () => grid, getFormula: () => formulas[(r-6)/16]})};
+  const verify = () => ctx.verifyTracker_(tab, [['2024-02-29',7,0,500,83]], '2024');
+  grid[1][28] = 0;
+  grid[17][28] = 83;
+  assert.equal(verify(), true);
+  grid[1][28] = '';
+  assert.equal(verify(), false);
+  grid[1][28] = 0;
+  grid[48][0] = '#REF!';
+  assert.equal(verify(), false);
+  grid[48][0] = '';
+  formulas[2] = '';
+  assert.equal(verify(), false);
+});
