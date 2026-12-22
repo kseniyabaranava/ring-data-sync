@@ -44,3 +44,42 @@ test('extreme score markers have room above and below the outer ticks', () => {
   assert.ok(options.vAxis.viewWindow.min < -2 && options.vAxis.viewWindow.max > 2);
   assert.equal(options.interpolateNulls, false);
 });
+
+test('only the installed comparison can hold up a report revision', () => {
+  const ctx = {};
+  for (const file of ['Metrics','Code']) vm.runInNewContext(fs.readFileSync('apps-script/' + file + '.gs', 'utf8'), ctx);
+  const rows = Array.from({length:42}, (_, i) =>
+    [ctx.shiftDay_('2025-12-01', i), 7, 70, 0, 80, 90]);
+  rows[41][2] = 80;
+  rows[41][4] = 75;
+  rows[41][5] = '';
+  const dates = rows.slice(-14).map(r => [r[0]]);
+  const scores = dates.map(() => [0,0,0]);
+  scores[13] = [2,-1,''];
+  let installed = false;
+  let charts = [];
+  const sheet = {
+    getRange: range => ({
+      getDisplayValue: () => installed ? '0 = usual · ±1 = 5–9 points · ±2 = 10+ points from your previous 28-day median' : 'Other',
+      getDisplayValues: () => { assert.equal(range,'A19:A32'); return dates; },
+      getValues: () => { assert.equal(range,'D19:F32'); return scores; }
+    }),
+    getCharts: () => charts
+  };
+  ctx.verifyScoreComparison_(null, rows);
+  ctx.verifyScoreComparison_(sheet, rows);
+  installed = true;
+  assert.throws(() => ctx.verifyScoreComparison_(sheet, rows), /chart/);
+  charts = [{getRanges: () => ['B18:B32','D18:F32'].map(a => ({getA1Notation: () => a, getSheet: () => sheet}))}];
+  sheet.getSheetId = () => 1;
+  ctx.verifyScoreComparison_(sheet, rows);
+  scores[13][0] = 0;
+  assert.throws(() => ctx.verifyScoreComparison_(sheet, rows), /score/i);
+  scores[13][0] = 2;
+  dates[0] = ['2025-01-01'];
+  assert.throws(() => ctx.verifyScoreComparison_(sheet, rows), /date/i);
+  dates[0] = [rows[28][0]];
+  assert.throws(() => ctx.verifyScoreComparison_(sheet, rows.slice(-14)), /score/i);
+  scores.forEach(row => row.fill(''));
+  ctx.verifyScoreComparison_(sheet, rows.slice(-14));
+});

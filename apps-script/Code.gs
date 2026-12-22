@@ -569,6 +569,38 @@ function verifyTracker_(tab, rows, year) {
   return true;
 }
 
+// The optional example owns only sheets with its generated explanation.
+function verifyScoreComparison_(tab, rows) {
+  if (!tab || tab.getRange('A2').getDisplayValue() !==
+      '0 = usual · ±1 = 5–9 points · ±2 = 10+ points from your previous 28-day median') return;
+  const connected = tab.getCharts().some(chart => {
+    const ranges = chart.getRanges().filter(r => r.getSheet().getSheetId() === tab.getSheetId());
+    const names = ranges.map(r => r.getA1Notation());
+    return names.includes('B18:B32') && names.includes('D18:F32');
+  });
+  if (!connected) throw Error('Score comparison chart ranges need review');
+  const dates = tab.getRange('A19:A32').getDisplayValues();
+  const scores = tab.getRange('D19:F32').getValues();
+  const byDay = new Map(rows.map(row => [row[0], row]));
+  for (let i = 0; i < 14; i++) {
+    const day = shiftDay_(rows[rows.length - 1][0], i - 13);
+    if (dates[i][0] !== day) throw Error('Score comparison date mismatch');
+    const history = Array.from({length:28}, (_, j) => byDay.get(shiftDay_(day, -1 - j)));
+    for (const [series, column] of [2,4,5].entries()) {
+      const current = byDay.get(day)?.[column];
+      const prior = history.map(row => row?.[column]).filter(Number.isFinite).sort((a,b) => a-b);
+      let expected = '';
+      if (Number.isFinite(current) && prior.length >= 14) {
+        const mid = Math.floor(prior.length / 2);
+        const median = prior.length % 2 ? prior[mid] : (prior[mid-1] + prior[mid]) / 2;
+        const delta = current - median;
+        expected = Math.sign(delta) * (Math.abs(delta) >= 10 ? 2 : Math.abs(delta) >= 5 ? 1 : 0);
+      }
+      if (scores[i][series] !== expected) throw Error('Score comparison value mismatch');
+    }
+  }
+}
+
 function finalizeReportPages_(ss,rows,source,revision) {
   const example=source==='example';
   SpreadsheetApp.flush();
@@ -607,6 +639,7 @@ function finalizeReportPages_(ss,rows,source,revision) {
   }
   const blank=ss.getSheetByName('Sheet1');
   if(blank && !blank.getLastRow() && !blank.isSheetHidden())blank.hideSheet();
+  verifyScoreComparison_(ss.getSheetByName('Score comparison'), rows);
   const status = ss.getSheetByName('Sync Runs');
   const statusKey = 'REPORT_STATUS_SHEET_' + status.getSheetId();
   if (!PropertiesService.getDocumentProperties().getProperty(statusKey)) {
