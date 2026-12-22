@@ -10,6 +10,7 @@ function onOpen() {
     .addItem('Refresh reports and Year tracker', 'refreshSourceReports')
     .addItem('Pause history import', 'pausePersonalHistory')
     .addItem('Sync the last four days', 'syncRecent')
+    .addItem('Import mapped archive days', 'importArchiveDays')
     .addItem('Import a date range', 'importRange')
     .addItem('Enable 30-minute personal sync', 'enablePersonalPolling')
     .addItem('Enable daily demo sync', 'enableDemoSchedule')
@@ -137,6 +138,56 @@ function importHistoryBatch() {
       }
     }
     throw error;
+  } finally { lock.releaseLock(); }
+}
+
+// A manually mapped, values-only archive. Existing API days always take precedence.
+function planArchive_(table, saved) {
+  const columns = ['day', 'steps', 'activity_score', 'sleep_score', 'readiness_score'];
+  if (!table.length || table[0].length !== columns.length ||
+      columns.some((name, i) => table[0][i] !== name)) throw Error('Check the archive header.');
+  const seen = new Set(saved.map(row => row[0]));
+  const rows = [];
+  let rejected = 0, skipped = 0;
+  for (const [day, ...values] of table.slice(1)) {
+    const nums = values.map(value => value === '' ? '' :
+      /^\d+$/.test(String(value)) ? Number(value) : NaN);
+    if (!validDay_(day) || nums.length !== 4 || nums.every(n => n === '') ||
+        nums.some((n, i) => n !== '' && (!Number.isSafeInteger(n) || (i && n > 100)))) {
+      rejected++;
+      continue;
+    }
+    if (seen.has(day)) {
+      skipped++;
+      continue;
+    }
+    seen.add(day);
+    const [steps, activity, sleep, readiness] = nums;
+    rows.push([day, '', sleep, steps, activity, readiness, ...Array(12).fill('')]);
+  }
+  return {rows, skipped, rejected};
+}
+
+function importArchiveDays() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const book = getSpreadsheet_();
+    const props = PropertiesService.getScriptProperties();
+    if (props.getProperty('DATA_MODE') !== 'personal') throw Error('Run a personal sync first.');
+    const staging = book.getSheetByName('Archive import');
+    const raw = book.getSheetByName(RAW_TAB);
+    if (!staging || !raw || !raw.getLastRow()) throw Error('Check the archive and source tabs.');
+    const range = staging.getDataRange();
+    if (range.getFormulas().some(row => row.some(Boolean))) throw Error('Paste values only.');
+    const saved = readSourceRows_(raw);
+    if (saved.length !== raw.getLastRow() - 1 || new Set(saved.map(row => row[0])).size !== saved.length) {
+      throw Error('Check the saved date keys before importing.');
+    }
+    const plan = planArchive_(range.getValues(), saved);
+    if (plan.rows.length) saveSourceRows_(book, plan.rows, null);
+    if (raw.getLastRow() > 1) queueChartBuild_(book, 'raw', true);
+    book.toast('Imported ' + plan.rows.length + ', skipped ' + plan.skipped + ', rejected ' + plan.rejected);
   } finally { lock.releaseLock(); }
 }
 
