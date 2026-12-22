@@ -40,6 +40,6 @@ function addScoreComparison() {
     .setOption('height', 275).setOption('width', 945).setOption('pointSize', 5)
     .setOption('series', {0:{pointShape:'circle',pointSize:9},1:{pointShape:'diamond',pointSize:7},2:{pointShape:'square',pointSize:4}})
     .setOption('colors', ['#5347a5','#157962','#b24d15']).setOption('interpolateNulls', false)
-    .setOption('vAxis', {ticks:[-2,-1,0,1,2],viewWindow:{min:-2,max:2}})
+    .setOption('vAxis', {ticks:[-2,-1,0,1,2],viewWindow:{min:-2.2,max:2.2}})
     .setOption('legend', {position:'top'}).build());
 }
