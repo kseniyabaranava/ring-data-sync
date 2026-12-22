@@ -214,6 +214,22 @@ test('corrected readings match hand-calculated totals across all five report per
   }
 });
 
+test('a failed Sandbox tracker update retries against the example even with populated raw data', () => {
+  const {ctx, controls, values, example, raw} = install();
+  ctx.sync_('sandbox', '2015-12-11', '2015-12-16');
+  assert.ok(raw.rows.length);
+  controls.chartError = true;
+  assert.throws(() => ctx.finishSourceCharts(), /Chart update interrupted/);
+  assert.equal(values.get('PENDING_CHART_SOURCE'), 'example');
+  assert.equal(controls.published, undefined);
+  ctx.finishSourceCharts();
+  assert.equal(values.has('PENDING_CHART_SOURCE'), false);
+  assert.equal(controls.published.source, 'example');
+  assert.equal(controls.chart.isExample, true);
+  assert.deepEqual(controls.chart.rows, example.rows);
+  assert.deepEqual(controls.published.rows, example.rows);
+});
+
 test('Sandbox retains API rows while reports and chart refresh use the fictional source', () => {
   const {ctx, controls, raw, example, tabs} = install();
   ctx.sync_('sandbox', '2015-12-11', '2015-12-16');
