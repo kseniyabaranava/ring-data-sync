@@ -141,6 +141,40 @@ test('report formats and conditional shading cover the agreed metrics', () => {
     ['#b7e0b7', '#dbedbf', '#ffeaa5', '#ffc693', '#f4adad']);
 });
 
+test('period boundaries stay ISO strings when Sheets parses the grid', () => {
+  const formats = [];
+  const sheet = {
+    getLastRow: () => 0, getMaxRows: () => 100, setFrozenRows() {},
+    getRange(row, column, height, width) {
+      return {
+        setNumberFormat(format) { formats.push([row, column, height, width, format]); },
+        setValues() { assert.deepEqual(formats, [[1, 1, 2, 1, '@'], [1, 13, 2, 2, '@']]); },
+        setFontWeight() { return this; }, setBackground() {}
+      };
+    }
+  };
+  const rows = ctx.summarize_([['2026-01-01', 7]])[0];
+  ctx.writeGrid_(sheet, ['Period', ...rows[0].slice(1).map(() => '')], rows);
+});
+
+test('tracker readback catches wrong values, formula errors and missing anchors', () => {
+  const grid = Array.from({length:60}, () => Array(31).fill(''));
+  const formulas = ctx.yearTrackerFormulas_();
+  const tab = {getRange: r => ({getValues: () => grid, getFormula: () => formulas[(r-6)/16]})};
+  const verify = () => ctx.verifyTracker_(tab, [['2024-02-29',7,0,500,83]], '2024');
+  grid[1][28] = 0;
+  grid[17][28] = 83;
+  assert.equal(verify(), true);
+  grid[1][28] = '';
+  assert.equal(verify(), false);
+  grid[1][28] = 0;
+  grid[48][0] = '#REF!';
+  assert.equal(verify(), false);
+  grid[48][0] = '';
+  formulas[2] = '';
+  assert.equal(verify(), false);
+});
+
 test('report worker retries after tracker failure and finishes with the latest saved rows', () => {
   const values = new Map([['PENDING_CHART_SOURCE', 'raw'], ['PENDING_HISTORY_REPORTS', 'true']]);
   const raw = [['2025-01-01', 7], ['2025-01-02', 8]];
@@ -252,38 +286,4 @@ test('existing daily history migrates once, then raw remains authoritative on re
   assert.deepEqual(Array.from(raw.rows), expected);
   assert.equal(sheets.get('Cycle inputs'), cycles);
   assert.deepEqual(cycles.rows, [['2024-12-29'], ['2025-01-25']]);
-});
-
-test('period boundaries stay ISO strings when Sheets parses the grid', () => {
-  const formats = [];
-  const sheet = {
-    getLastRow: () => 0, getMaxRows: () => 100, setFrozenRows() {},
-    getRange(row, column, height, width) {
-      return {
-        setNumberFormat(format) { formats.push([row, column, height, width, format]); },
-        setValues() { assert.deepEqual(formats, [[1, 1, 2, 1, '@'], [1, 13, 2, 2, '@']]); },
-        setFontWeight() { return this; }, setBackground() {}
-      };
-    }
-  };
-  const rows = ctx.summarize_([['2026-01-01', 7]])[0];
-  ctx.writeGrid_(sheet, ['Period', ...rows[0].slice(1).map(() => '')], rows);
-});
-
-test('tracker readback catches wrong values, formula errors and missing anchors', () => {
-  const grid = Array.from({length:60}, () => Array(31).fill(''));
-  const formulas = ctx.yearTrackerFormulas_();
-  const tab = {getRange: r => ({getValues: () => grid, getFormula: () => formulas[(r-6)/16]})};
-  const verify = () => ctx.verifyTracker_(tab, [['2024-02-29',7,0,500,83]], '2024');
-  grid[1][28] = 0;
-  grid[17][28] = 83;
-  assert.equal(verify(), true);
-  grid[1][28] = '';
-  assert.equal(verify(), false);
-  grid[1][28] = 0;
-  grid[48][0] = '#REF!';
-  assert.equal(verify(), false);
-  grid[48][0] = '';
-  formulas[2] = '';
-  assert.equal(verify(), false);
 });
