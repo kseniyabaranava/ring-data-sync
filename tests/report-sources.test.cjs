@@ -16,13 +16,7 @@ test('the portable five-year demo is complete and uses separate example cycles',
   assert.equal(rows.at(-1)[0],'2026-12-31');
   assert.ok(rows.every(r=>r.length===18));
   assert.ok(starts.length>50);
-  const daily=ctx.scoreSeries_(rows,[]);
-  assert.equal(daily.length,1826);
-  assert.ok(daily.slice(0,14).every(row=>row.slice(5).every(v=>v==='')));
-  assert.ok(daily.slice(-31).some(row=>row.slice(5).every(Number.isFinite)));
-  assert.ok(daily.every(row=>row.slice(1,5).every(v=>v==='')));
-  const weeks=ctx.weeklyScores_(daily);
-  assert.ok(weeks.length>250);
+
 });
 
 test('demo reports use Example data instead of raw Sandbox records', () => {
@@ -59,7 +53,7 @@ test('report headers contain exactly the approved columns in order', () => {
   const averages = daily.slice(1, -1).filter(header => !header.endsWith('(local)'))
     .map(header => header + ' avg');
   const expected = [
-    ['Day view', 4, daily],
+    ['Day view', 3, daily],
     ['Week view', 2, ['Week', ...averages]],
     ['Month view', 2, ['Month', ...averages]],
     ['Quarter view', 2, ['Quarter', ...averages, 'Avg cycle length (days)']],
@@ -78,28 +72,9 @@ test('report headers contain exactly the approved columns in order', () => {
   assert.ok(views.slice(-2).every(view => view.cycleAverage.includes("'Cycle inputs'!A2:A")));
 });
 
-test('chart data preserves missing days, score limits and adjoining cycle bands', () => {
-  const rows = Array.from({length: 31}, (_, index) => {
-    const day = index + 1;
-    return ['2026-01-' + String(day).padStart(2, '0'), '', day === 19 ? 100 : 80,
-      '', 80, day === 21 ? 60 : 80];
-  }).filter(row => row[0] !== '2026-01-20');
-  const data = ctx.scoreSeries_(rows, ['2026-01-01', '2026-01-22']);
-  const chartDay = day => Array.from(data[day - 1]);
-  assert.equal(data.length, 31);
-  assert.deepEqual(chartDay(19).slice(5), [2, 0, 0]);
-  assert.deepEqual(chartDay(20).slice(5), ['', '', '']);
-  assert.deepEqual(chartDay(21).slice(1), ['', '', 2, -2, 0, 0, -2]);
-  assert.deepEqual(chartDay(22).slice(1, 5), [2, -2, '', '']);
-  assert.deepEqual(chartDay(26).slice(1, 5), [2, -2, '', '']);
-  assert.deepEqual(chartDay(27).slice(1, 5), ['', '', '', '']);
-  assert.ok(data.every(row => row.slice(5).every(value => value === '' ||
-    (Number.isFinite(value) && value >= -2 && value <= 2))));
-});
-
 test('fresh reports apply preset dimensions once and refreshes preserve owner edits', () => {
   const settings = new Map();
-  const sandbox = {PropertiesService: {getDocumentProperties: () => ({
+  const sandbox = {SpreadsheetApp: {WrapStrategy: {WRAP: 'WRAP'}}, PropertiesService: {getDocumentProperties: () => ({
     getProperty: key => settings.get(key),
     setProperty: (key, value) => settings.set(key, value),
   })}};
@@ -111,6 +86,7 @@ test('fresh reports apply preset dimensions once and refreshes preserve owner ed
     const calls = [];
     const tab = {
       getSheetId: () => index,
+      getRange: () => ({merge() { return this; }, setWrapStrategy() {}}),
       setColumnWidth: (...args) => calls.push(['column', ...args]),
       setColumnWidths: (...args) => calls.push(['columns', ...args]),
       setRowHeightsForced: (...args) => calls.push(['header', ...args]),
@@ -121,7 +97,7 @@ test('fresh reports apply preset dimensions once and refreshes preserve owner ed
       ['column', 1, widths[index]], ['columns', 2, view.width - 1, 48],
       ['header', view.headerRow, 1, 145],
       ['row', view.headerRow - 1, index === 0 ? 24 : 32],
-      ...(index === 0 ? [['row', 1, 32], ['row', 2, 290]] : []),
+      ...(index === 0 ? [['row', 1, 32]] : []),
     ]);
     calls.length = 0;
     sandbox.initializePeriodLayout_(tab, view, index);
@@ -148,7 +124,7 @@ test('report formats and conditional shading cover the agreed metrics', () => {
     ['#b7e0b7', '#dbedbf', '#ffeaa5', '#ffc693', '#f4adad']);
 });
 
-test('chart worker retries after failure and finishes with the latest saved rows', () => {
+test('report worker retries after tracker failure and finishes with the latest saved rows', () => {
   const values = new Map([['PENDING_CHART_SOURCE', 'raw'], ['PENDING_HISTORY_REPORTS', 'true']]);
   const raw = [['2025-01-01', 7], ['2025-01-02', 8]];
   let daily = raw.slice(1);
@@ -173,7 +149,8 @@ test('chart worker retries after failure and finishes with the latest saved rows
     rebuilds++;
     values.delete('PENDING_HISTORY_REPORTS');
   };
-  sandbox.writeSourceCharts_ = (_, rows, example) => {
+  sandbox.writeYearTracker_ = (_, example) => {
+    const rows = daily;
     assert.equal(example, false);
     assert.deepEqual(rows, raw);
     if (++chartAttempts === 1) throw Error('Chart update interrupted');
@@ -192,85 +169,18 @@ test('chart worker retries after failure and finishes with the latest saved rows
   assert.equal(deleted, 1);
 });
 
-test('correcting a cycle start moves its shading and repeated starts do not change it', () => {
-  const rows = [['2025-01-01'], ['2025-01-31']];
-  const chart = starts => ctx.scoreSeries_(rows, starts).map(row => row.slice(1, 5));
-  const noStarts = chart([]);
-  const original = chart(['2025-01-10']);
-  const corrected = chart(['2025-01-11']);
-  assert.ok(noStarts.every(row => row.every(value => value === '')));
-  assert.deepEqual(chart(['2025-01-10', '2025-01-10']), original);
-  assert.deepEqual(Array.from(original[9]), [2, -2, '', '']);
-  assert.deepEqual(Array.from(corrected[9]), ['', '', '', '']);
-  assert.deepEqual(Array.from(corrected[14]), [2, -2, '', '']);
-  assert.ok(corrected.every(row => row[2] === '' && row[3] === ''));
-});
-
-test('smoothed chart transitions are bounded and preserve dates, gaps and cycle bands', () => {
-  const left = ['2025-01-01', '', '', 2, -2, -2, 1, ''];
-  const right = ['2025-01-02', 2, -2, '', '', 2, '', 1];
-  const rows = ctx.smoothChartRows_([left, right]);
-  assert.equal(rows.length, 7);
-  assert.equal(rows[0], left);
-  assert.equal(rows[6], right);
-  assert.ok(rows.slice(1, -1).every(row => row[0] === '' && row[6] === '' && row[7] === ''));
-  assert.ok(rows.every((row, i) => row[5] >= -2 && row[5] <= 2 && (!i || row[5] > rows[i - 1][5])));
-  assert.ok(rows[1][5] - rows[0][5] < rows[3][5] - rows[2][5]);
-  assert.deepEqual(Array.from(rows[2].slice(1, 5)), ['', '', 2, -2]);
-  assert.deepEqual(Array.from(rows[3].slice(1, 5)), [2, -2, '', '']);
-});
-
-test('every chart page renders interpolated points with the agreed axis and date settings', () => {
-  const nameToTab = new Map();
-  const chartOptions = new Map();
-  let grid;
-  const range = {
-    breakApart: () => range, merge: () => range, setValue: () => range,
-    setWrap: () => range, isPartOfMerge: () => false, setNumberFormat: () => range,
-    setValues: values => { grid = values; },
-  };
-  function getSheetByName(name) {
-    if (!nameToTab.has(name)) nameToTab.set(name, {
-      getRange: () => range, getLastRow: () => 1,
-      getMaxRows: () => 10000, getMaxColumns: () => 100,
-      setFrozenColumns: count => assert.equal(count, 0), setHiddenGridlines() {},
-      getCharts: () => [], insertChart: options => chartOptions.set(name, options),
-      isSheetHidden: () => true,
-      newChart() {
-        const options = {};
-        return {
-          setChartType() { return this; }, addRange() { return this; },
-          setNumHeaders() { return this; }, setPosition() { return this; },
-          setOption(key, value) { options[key] = value; return this; },
-          build: () => options,
-        };
-      },
-    });
-    return nameToTab.get(name);
+test('tracker formulas use the current year, active Day view and blanks for missing dates', () => {
+  const formulas = Array.from(ctx.yearTrackerFormulas_());
+  assert.equal(formulas.length, 4);
+  for (const formula of formulas) {
+    assert.match(formula, /YEAR\(TODAY\(\)\)/);
+    assert.ok(formula.includes("'Day view'!A4:A"));
+    assert.ok(formula.includes('MAKEARRAY(12,31'));
+    assert.ok(formula.includes('IF(MONTH(dayValue)<>mo,""'));
+    assert.ok(formula.includes('XLOOKUP(dayKey,reportDates'));
   }
-  ctx.Charts = {ChartType: {COMBO: 'COMBO'}};
-  const realStyleHeading = ctx.styleHeading_;
-  ctx.styleHeading_ = () => {};
-  try {
-    const rows = Array.from({length: 32}, (_, i) =>
-      [ctx.shiftDay_('2024-12-31', i), '', i % 2 ? 80 : 90, '', 80, 80]);
-    ctx.writeSourceCharts_({getSheetByName}, rows, false);
-  } finally {
-    ctx.styleHeading_ = realStyleHeading;
-  }
-  assert.deepEqual([...chartOptions.keys()], ['Day view', 'Daily charts per year', 'Weekly charts per year']);
-  for (const options of chartOptions.values()) {
-    assert.equal(options.vAxis.viewWindow.min, -2);
-    assert.equal(options.vAxis.viewWindow.max, 2);
-    assert.equal(options.interpolateNulls, false);
-    assert.equal(options.curveType, 'none'); // Smoothing is in chart data, so native clipping stays disabled.
-    assert.equal(options.hAxis.showTextEvery, 6);
-  }
-  assert.equal(grid[1][0], '1 Jan');
-  assert.equal(grid[7][0], '2 Jan');
-  assert.equal(grid[181][0], '31 Jan');
-  assert.equal(grid[182][0], 'Date'); // The next chart starts after exactly 31 dated points.
-  assert.ok(grid.some(row => row[0] === '\u200b' && Number.isFinite(row[5]) && !Number.isInteger(row[5])));
+  assert.ok(formulas[2].includes('ROUND(st,1)=ROUND(rec,1)'));
+  assert.ok(formulas[3].includes("'Day view'!S4:S"));
 });
 
 test('metric headers use a 90 degree rotation and section labels stay horizontal', () => {
@@ -289,4 +199,38 @@ test('metric headers use a 90 degree rotation and section labels stay horizontal
   ctx.styleHeading_(tab, 3, 19, false, true);
   assert.deepEqual(rotations, [90, 0]);
   assert.deepEqual(wraps, ['CLIP', 'WRAP']);
+});
+
+test('existing daily history migrates once, then raw remains authoritative on refresh', () => {
+  const local = {};
+  for (const name of ['Metrics', 'Code']) {
+    vm.runInNewContext(fs.readFileSync('apps-script/' + name + '.gs', 'utf8'), local);
+  }
+  const old = {rows: [['2025-01-01', 7, 80], ['2025-01-02', 8, 85]]};
+  const sheets = new Map([
+    ['Daily', old],
+    ['Cycle inputs', {rows: [['2024-12-29'], ['2025-01-25']]}],
+  ]);
+  let insertions = 0;
+  const ss = {
+    getSheetByName: name => sheets.get(name),
+    insertSheet(name) {
+      insertions++;
+      const tab = {rows: [], getLastRow() { return this.rows.length + 1; }};
+      sheets.set(name, tab);
+      return tab;
+    },
+  };
+  local.readSourceRows_ = tab => tab?.rows.slice() ?? [];
+  local.writeSourceRows_ = (tab, rows) => { tab.rows = rows; };
+  const expected = [['2025-01-01', 7, 80], ['2025-01-02', 9, 85]];
+  const cycles = sheets.get('Cycle inputs');
+  const raw = local.saveSourceRows_(ss, [['2025-01-02', 9, '']], null);
+  assert.deepEqual(Array.from(raw.rows), expected);
+  old.rows = [['2024-12-31', 99, 99]];
+  assert.equal(local.saveSourceRows_(ss, [], null), raw);
+  assert.equal(insertions, 1);
+  assert.deepEqual(Array.from(raw.rows), expected);
+  assert.equal(sheets.get('Cycle inputs'), cycles);
+  assert.deepEqual(cycles.rows, [['2024-12-29'], ['2025-01-25']]);
 });
