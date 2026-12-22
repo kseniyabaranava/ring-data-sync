@@ -402,7 +402,7 @@ function sync_(mode, first, end, replaceRange, history) {
         // Coalesce history batches and rebuild from the latest raw rows in the report worker.
         queueChartBuild_(sheet, source, true);
       }
-      let summary = incoming.length + ' days received';
+      let summary = incoming.length + (incoming.length === 1 ? ' day received' : ' days received');
       if (history) {
         const count = raw.getLastRow() - 1;
         const dates = count > 0 ? raw.getRange(2, 1, count, 1).getValues() : [];
