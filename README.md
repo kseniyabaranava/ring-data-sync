@@ -65,3 +65,7 @@ Keep credentials and actual readings in your private installation. Public exampl
 ## Developers
 
 Run `node --test tests/*.test.cjs`, `python3 -B -m unittest discover -s tests`, and `python3 scripts/check_publication.py`. See the [requirements and verification matrix](docs/requirements-and-verification.md).
+
+### Checking a report refresh
+
+The **Sync Runs** status shows the last checked revision. A refresh queues its work before replacing the report tables. The worker compares Daily with its source and reads back the weekly, monthly, quarterly and yearly values before recording the new revision. If a write stops halfway, leave the scheduled worker enabled so it can rebuild from saved rows. A failed check leaves the previous revision on display.

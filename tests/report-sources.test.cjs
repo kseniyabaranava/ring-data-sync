@@ -19,12 +19,29 @@ test('the portable five-year demo is complete and uses separate example cycles',
 
 });
 
+test('cycle formulas select one source before rendering on each mode switch', () => {
+  const personal = "'Cycle inputs'!A2:A";
+  const sample = "'Example data'!T2:T";
+  for (const example of [false, true, false]) {
+    const views = ctx.periodViews_('TODAY()', example);
+    const formulas = [
+      views[0].rows.flat().find(cell => String(cell).includes('starts,')),
+      ...views.slice(-2).map(view => view.cycleAverage)
+    ];
+    for (const formula of formulas) {
+      assert.ok(formula.includes(example ? sample : personal));
+      assert.ok(!formula.includes(example ? personal : sample));
+    }
+  }
+});
+
 test('demo reports use Example data instead of raw Sandbox records', () => {
   const reports = {};
   const raw = 'Raw Data from Oura';
   const example = 'Example data';
   const exampleRows = [['2022-01-01', 6000], ['2026-12-31', 8000]];
   const sandbox = {
+    SpreadsheetApp: {flush() {}},
     PropertiesService: {getScriptProperties: () => ({deleteProperty() {}})},
   };
   vm.runInNewContext(fs.readFileSync('apps-script/Metrics.gs', 'utf8'), sandbox);
@@ -124,6 +141,40 @@ test('report formats and conditional shading cover the agreed metrics', () => {
     ['#b7e0b7', '#dbedbf', '#ffeaa5', '#ffc693', '#f4adad']);
 });
 
+test('period boundaries stay ISO strings when Sheets parses the grid', () => {
+  const formats = [];
+  const sheet = {
+    getLastRow: () => 0, getMaxRows: () => 100, setFrozenRows() {},
+    getRange(row, column, height, width) {
+      return {
+        setNumberFormat(format) { formats.push([row, column, height, width, format]); },
+        setValues() { assert.deepEqual(formats, [[1, 1, 2, 1, '@'], [1, 13, 2, 2, '@']]); },
+        setFontWeight() { return this; }, setBackground() {}
+      };
+    }
+  };
+  const rows = ctx.summarize_([['2026-01-01', 7]])[0];
+  ctx.writeGrid_(sheet, ['Period', ...rows[0].slice(1).map(() => '')], rows);
+});
+
+test('tracker readback catches wrong values, formula errors and missing anchors', () => {
+  const grid = Array.from({length:60}, () => Array(31).fill(''));
+  const formulas = ctx.yearTrackerFormulas_();
+  const tab = {getRange: r => ({getValues: () => grid, getFormula: () => formulas[(r-6)/16]})};
+  const verify = () => ctx.verifyTracker_(tab, [['2024-02-29',7,0,500,83]], '2024');
+  grid[1][28] = 0;
+  grid[17][28] = 83;
+  assert.equal(verify(), true);
+  grid[1][28] = '';
+  assert.equal(verify(), false);
+  grid[1][28] = 0;
+  grid[48][0] = '#REF!';
+  assert.equal(verify(), false);
+  grid[48][0] = '';
+  formulas[2] = '';
+  assert.equal(verify(), false);
+});
+
 test('report worker retries after tracker failure and finishes with the latest saved rows', () => {
   const values = new Map([['PENDING_CHART_SOURCE', 'raw'], ['PENDING_HISTORY_REPORTS', 'true']]);
   const raw = [['2025-01-01', 7], ['2025-01-02', 8]];
@@ -135,6 +186,7 @@ test('report worker retries after tracker failure and finishes with the latest s
   const sandbox = {
     PropertiesService: {getScriptProperties: () => ({
       getProperty: key => values.get(key),
+      setProperties: entries => Object.entries(entries).forEach(([k,v]) => values.set(k,v)),
       deleteProperty: key => values.delete(key),
     })},
     LockService: {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})},
@@ -155,6 +207,7 @@ test('report worker retries after tracker failure and finishes with the latest s
     assert.deepEqual(rows, raw);
     if (++chartAttempts === 1) throw Error('Chart update interrupted');
   };
+  sandbox.verifyPeriodRows_ = () => true;
   sandbox.finalizeReportPages_ = (_, rows, source) => {
     assert.deepEqual(rows, raw);
     assert.equal(source, 'raw');
