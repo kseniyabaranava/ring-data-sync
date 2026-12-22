@@ -326,7 +326,7 @@ function sync_(mode, first, end, replaceRange, history) {
       properties.setProperty('DATA_MODE', mode);
       if (mode === 'personal' && properties.getProperty('PERSONAL_SCHEDULE') !== 'poll' && typeof rememberOuraObjects_ === 'function' && properties.getProperty('WEBHOOK_RECEIVER_URL')) rememberOuraObjects_(sheet, data);
       const raw = saveSourceRows_(sheet, incoming, replaceRange);
-      const source = mode === 'personal' && raw.getLastRow() > 1 ? 'raw' : 'example';
+      const source = reportSource_(mode, raw);
       const currentSource = properties.getProperty('PENDING_CHART_SOURCE') || properties.getProperty('REPORT_SOURCE');
       if (currentSource !== source || !history) {
         buildSourceReports_(sheet, raw, source);
@@ -438,6 +438,12 @@ function writeSourceRows_(tab, rows) {
   }
 }
 
+function reportSource_(mode, raw) {
+  // A legacy manual refresh can have saved rows before DATA_MODE was introduced.
+  if (mode && mode !== 'sandbox' && mode !== 'personal') throw Error('Unknown report source');
+  return mode !== 'sandbox' && raw.getLastRow() > 1 ? 'raw' : 'example';
+}
+
 function refreshSourceReports() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -445,7 +451,7 @@ function refreshSourceReports() {
     const ss = getSpreadsheet_();
     const props = PropertiesService.getScriptProperties();
     const raw = saveSourceRows_(ss, [], null);
-    const source = props.getProperty('DATA_MODE') !== 'sandbox' && raw.getLastRow() > 1 ? 'raw' : 'example';
+    const source = reportSource_(props.getProperty('DATA_MODE'), raw);
     const target=ss.getSheetByName(source==='example'?SAMPLE_TAB:RAW_TAB);
     const data=ss.getSheetByName('Daily');
     const years=ss.getSheetByName('Year view');

@@ -319,3 +319,14 @@ test('tracker cycle colors count each start date once in both data sources', () 
     }
   }
 });
+
+test('one source rule covers Sandbox, first import and legacy manual refresh', () => {
+  for (const lastRow of [0,1,2,1827]) {
+    const raw = {getLastRow: () => lastRow};
+    assert.throws(() => ctx.reportSource_('unknown', raw), /Unknown report source/);
+    assert.equal(ctx.reportSource_('sandbox', raw), 'example');
+    for (const mode of ['personal', null]) {
+      assert.equal(ctx.reportSource_(mode, raw), lastRow > 1 ? 'raw' : 'example');
+    }
+  }
+});
