@@ -46,6 +46,12 @@ You can also request a personal data archive from **Membership Hub → Export da
 
 The five report views compare days, weeks, months, quarters, and years. **Year tracker** shows current-year calendars for sleep, activity, stress versus recovery, and cycles. Days without readings remain blank. See the [documentation](docs/wiki.md) for the report details and [acceptance record](docs/test-run.md) for the tested revisions.
 
+## Optional 14-day score comparison
+
+After refreshing reports, add [ScoreComparison.gs](examples/ScoreComparison.gs) to the same Apps Script project and run `addScoreComparison` once. It leaves an existing **Score comparison** tab untouched. The standard sync and Year tracker work without this file.
+
+The chart compares Sleep, Activity and Readiness with each score’s median over the preceding 28 calendar days. Gaps indicate a missing score or fewer than 14 prior observations. Cycle labels come from **Day view**.
+
 ## Need help?
 
 See [troubleshooting](docs/setup.md#troubleshooting) for missing menus, connection errors and interrupted imports.
