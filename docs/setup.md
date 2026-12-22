@@ -28,6 +28,11 @@ With the script installed, choose **Wellness Sync → Connect personal account**
 
 The redirect URI is the address Oura sends your browser back to after you choose whether to grant access. It belongs to this Apps Script project. Generate a new one if you start over in a different spreadsheet.
 
+**Before you register the application**
+
+- Check that the spreadsheet is private and that you opened the script from this blank spreadsheet. Keep the demo in a separate file.
+- In the saved manifest, compare the OAuth2 library version with the manifest from the commit you copied. If they differ, restore the matching manifest before continuing.
+
 ## 3. Register your application in Oura
 
 1. Sign in to [Oura Developer Portal](https://developer.ouraring.com/) and choose **Create New** under **Applications**.
