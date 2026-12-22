@@ -105,6 +105,49 @@ function drainHistory(run) {
   assert.equal(run.values.has('PENDING_CHART_SOURCE'), false);
 }
 
+test('full synthetic history remains consistent through failed writes and interrupted tracker', () => {
+  const {ctx, controls, raw, values, messages, runs, tabs} = install();
+  const end = '2026-12-23';
+  values.set('HISTORY_END',end);
+  const fixture = ['2015-11-02','2016-02-29','2020-02-29','2024-02-29','2026-12-21'];
+  ctx.fetchOura_ = (_,collection,start,stop) => collection === 'daily_activity'
+    ? fixture.filter(d=>d>=start && d<stop).map(day=>({day,steps:123})) : [];
+  ctx.fetchHeartRate_ = () => [];
+  const save = ctx.saveSourceRows_;
+  let fail = true;
+  ctx.saveSourceRows_ = (...args) => {
+    const result = save(...args);
+    if(fail) { fail=false; throw Error('after write'); }
+    return result;
+  };
+  assert.throws(()=>ctx.importHistoryBatch(), /Run the same import again/);
+  assert.equal(values.get('HISTORY_END'),end);
+  controls.chartError=true;
+  let retries = 0;
+  for(let i=0;!controls.stopped && i<1000;i++){
+    ctx.importHistoryBatch();
+    try { ctx.finishSourceCharts(); } catch(e) {
+      assert.match(e.message,/Chart update interrupted/);
+      const cursor=values.get('HISTORY_END');
+      ctx.importHistoryBatch();
+      assert.equal(values.get('HISTORY_END'),cursor);
+      ctx.finishSourceCharts();
+      retries++;
+    }
+    assert.deepEqual(tabs.get('Daily').rows,raw.rows);
+    assert.deepEqual(controls.chart.rows,raw.rows);
+    assert.equal(controls.published.source,'raw');
+  }
+  assert.equal(retries,1);
+  assert.equal(controls.stopped,true);
+  assert.equal(values.get('HISTORY_END'),'2015-11-01');
+  assert.deepEqual(Array.from(raw.rows,r=>r[0]),fixture);
+  assert.equal(messages.length,0);
+  const ok=runs.filter(r=>r[0]==='history' && r[3]==='OK');
+  assert.match(ok.at(-1)[4],/Earliest saved day: 2015-11-02/);
+  assert.ok(ok.length > 100);
+});
+
 test('personal source cutover and interrupted backfill converge to the clean import', () => {
   const clean = install();
   drainHistory(clean);
@@ -259,45 +302,3 @@ for (const status of [401, 403]) {
     assert.match(runs.at(-1).at(-1), /reconnect Oura.*heartrate/i);
   });
 }
-test('full synthetic history remains consistent through failed writes and interrupted tracker', () => {
-  const {ctx, controls, raw, values, messages, runs, tabs} = install();
-  const end = '2026-12-23';
-  values.set('HISTORY_END',end);
-  const fixture = ['2015-11-02','2016-02-29','2020-02-29','2024-02-29','2026-12-21'];
-  ctx.fetchOura_ = (_,collection,start,stop) => collection === 'daily_activity'
-    ? fixture.filter(d=>d>=start && d<stop).map(day=>({day,steps:123})) : [];
-  ctx.fetchHeartRate_ = () => [];
-  const save = ctx.saveSourceRows_;
-  let fail = true;
-  ctx.saveSourceRows_ = (...args) => {
-    const result = save(...args);
-    if(fail) { fail=false; throw Error('after write'); }
-    return result;
-  };
-  assert.throws(()=>ctx.importHistoryBatch(), /Run the same import again/);
-  assert.equal(values.get('HISTORY_END'),end);
-  controls.chartError=true;
-  let retries = 0;
-  for(let i=0;!controls.stopped && i<1000;i++){
-    ctx.importHistoryBatch();
-    try { ctx.finishSourceCharts(); } catch(e) {
-      assert.match(e.message,/Chart update interrupted/);
-      const cursor=values.get('HISTORY_END');
-      ctx.importHistoryBatch();
-      assert.equal(values.get('HISTORY_END'),cursor);
-      ctx.finishSourceCharts();
-      retries++;
-    }
-    assert.deepEqual(tabs.get('Daily').rows,raw.rows);
-    assert.deepEqual(controls.chart.rows,raw.rows);
-    assert.equal(controls.published.source,'raw');
-  }
-  assert.equal(retries,1);
-  assert.equal(controls.stopped,true);
-  assert.equal(values.get('HISTORY_END'),'2015-11-01');
-  assert.deepEqual(Array.from(raw.rows,r=>r[0]),fixture);
-  assert.equal(messages.length,0);
-  const ok=runs.filter(r=>r[0]==='history' && r[3]==='OK');
-  assert.match(ok.at(-1)[4],/Earliest saved day: 2015-11-02/);
-  assert.ok(ok.length > 100);
-});
