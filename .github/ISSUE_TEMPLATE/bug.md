@@ -1,0 +1,20 @@
+---
+name: Bug report
+about: Report unexpected behavior in Ring Data Sync
+labels: bug
+---
+
+## Affected version and parent issue
+Commit or version:
+Parent task or feature: #…
+
+## Reproduction
+1.
+2.
+
+## Expected and actual behavior
+
+## Impact and verification
+Describe who is affected, whether this is a regression, and what would confirm the fix.
+
+Use synthetic data and redact credentials, authorization links, private worksheet IDs, and personal records. Report security vulnerabilities privately through **Security and quality**.
