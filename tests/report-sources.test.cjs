@@ -301,14 +301,18 @@ test('tracker cycle colors count each start date once in both data sources', () 
     }},
   };
   vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), local);
-  let rules;
+  let rules, legend, label = '';
   const tab = {
-    getRange: () => ({setValue() {}, getFormula() {}, setFormula() {}}),
+    getRange: cell => ({setValue() {}, getValue() { return label; }, getFormula() {}, setFormula(value) {
+      if (cell === 'A52') legend = value;
+    }}),
     getConditionalFormatRules: () => [],
     setConditionalFormatRules: value => { rules = value; },
   };
   for (const [example, source] of [[false, 'Cycle inputs\'!A2:A'], [true, 'Example data\'!T2:T']]) {
     local.writeYearTracker_({getSheetByName: () => tab}, example);
+    assert.ok(legend.includes("COUNT('" + source + ")=0"));
+    assert.equal(legend.includes('Enter confirmed start dates'), !example);
     const cycle = rules.filter(rule => rule.formula.includes('RDS_TRACKER_CYCLE'));
     assert.equal(cycle.length, 3);
     const range = 'INDIRECT("\'' + source + '")';
@@ -318,6 +322,10 @@ test('tracker cycle colors count each start date once in both data sources', () 
       assert.ok(rule.formula.includes('ISNUMBER(B54),MOD(' + count + '-1,3)=' + index));
     }
   }
+  label = 'Custom legend';
+  legend = null;
+  local.writeYearTracker_({getSheetByName: () => tab}, false);
+  assert.equal(legend, null);
 });
 
 test('one source rule covers Sandbox, first import and legacy manual refresh', () => {
