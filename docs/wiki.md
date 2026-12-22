@@ -66,7 +66,7 @@ See the [v0.1.0 acceptance record](test-run.md) for test results, environments a
 
 ## How Oura’s rules shaped the project
 
-- **Use documented interfaces.** The script calls the official Oura API and Sandbox. The API history import scans available records. A separate Membership Hub archive importer is planned. The project does not scrape account pages or reverse-engineer private endpoints.[^oura-access]
+- **Use documented interfaces.** The script calls the official Oura API and Sandbox. The API history import scans available records. The offline archive converter accepts a limited activity CSV layout. The project does not scrape account pages or reverse-engineer private endpoints.[^oura-access]
 - **Ask for the access the dashboard needs.** Personal sync uses Oura’s consent screen and requests the `daily`, `stress` and `heartrate` scopes. The spreadsheet stores selected metrics for the dashboard. The privacy policy explains where they go and how to disconnect and remove them.[^oura-consent]
 - **Keep personal records in the owner's installation.** The script writes to your Google Sheet and does not send records to the maintainer. The project does not sell them or use them for advertising. Public demos, tests, and screenshots use synthetic data.[^oura-use]
 - **Keep live API data out of AI workflows.** Apps Script calculates summaries and Google Sheets displays the reports and calendars. Any Codex-assisted setup or troubleshooting uses code, configuration instructions, and synthetic samples. Real API responses and live spreadsheet rows stay out of prompts and model inputs.[^oura-ai]
@@ -88,9 +88,11 @@ See the [v0.1.0 acceptance record](test-run.md) for test results, environments a
 
 ## Import mapped archive days
 
-Use a private personal workbook after the first successful sync. Keep a backup. From a [Membership Hub download](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data), select daily summaries by local calendar day. This adapter accepts a manually mapped table only. It does not open ZIP files or infer vendor column names. If a date or unit is unclear, stop before pasting.
+Use a private personal workbook after the first successful sync. Keep a backup. From a [Membership Hub download](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data), select daily summaries by local calendar day. Extract the archive locally. The converter supports a [reported activity layout](https://peakappsstudio.com/oura-export-viewer/export-oura-data/) with semicolon separators and unique day, steps and score columns. It maps score to activity_score and ignores unrelated fields. Sleep and readiness remain blank unless mapped manually. Other layouts need manual mapping.
 
-Create an **Archive import** tab, format column A as plain text and paste values only. Use these five headings in this order.
+With Python 3.10 or later, run `python3 scripts/map_archive.py /path/to/dailyactivity.csv /path/to/private/days.tsv` from the repository. Use a new local destination outside Git and cloud sync. Review the counts and keep both files private. The converter rejects malformed rows before staging. The sheet counts only rows pasted into it. If the file structure is invalid, no output is created. If a date or unit is unclear, stop before pasting.
+
+Create an **Archive import** tab, format column A as plain text and paste the TSV including its header as values only. Keep dates and steps as plain values. Use these five headings in this order.
 
 | day | steps | activity_score | sleep_score | readiness_score |
 | --- | ---: | ---: | ---: | ---: |

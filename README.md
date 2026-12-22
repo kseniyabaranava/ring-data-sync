@@ -38,7 +38,7 @@ See the [Oura registration notes](oura-registration.txt) for the application fie
 
 After connecting your Oura account, choose **Wellness Sync → Import all available history**. Ring Data Sync scans backward from today to 1 November 2015 in resumable windows of up to 31 days. It imports the records your account returns and continues through empty windows. Choose **Pause history import** to pause and **Import all available history** to resume. Check **Sync Runs** for progress.
 
-You can also request a personal data archive from **Membership Hub → Export data** to keep your own copy. Importing that archive into Ring Data Sync is planned. [Oura export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
+You can also request a personal data archive from **Membership Hub → Export data** to keep your own copy. [Import activity days](docs/wiki.md#import-mapped-archive-days) from a supported CSV before continuing with recent API updates. [Oura export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
 
 ## What you get
 
