@@ -555,6 +555,7 @@ function finalizeReportPages_(ss,rows,source) {
   const statusKey = 'REPORT_STATUS_SHEET_' + status.getSheetId();
   if (!PropertiesService.getDocumentProperties().getProperty(statusKey)) {
     // Keep the run log append-only and use separate columns for status.
+    status.setColumnWidth(8, 136);
     status.getRange('H1:I1').setValues([['About this workbook','']]);
     styleHeading_(status,1,9,false);
     PropertiesService.getDocumentProperties().setProperty(statusKey,'1');
@@ -816,9 +817,9 @@ function initializePeriodLayout_(tab, view, index) {
   const settings = PropertiesService.getDocumentProperties();
   if (settings.getProperty(key)) return;
   applyPeriodStyle_(tab, view, index);
-  tab.setColumnWidth(1, [84, 150, 61, 64, 48][index]);
+  tab.setColumnWidth(1, [84, 150, 106, 64, 48][index]);
   tab.setColumnWidths(2, view.width - 1, 48);
-  tab.setRowHeightsForced(view.headerRow, 1, 145);
+  tab.setRowHeightsForced(view.headerRow, 1, 176);
   tab.setRowHeight(view.headerRow - 1, index === 0 ? 24 : 32);
   if (index === 0) {
     tab.getRange(1,1,1,view.width).merge().setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
