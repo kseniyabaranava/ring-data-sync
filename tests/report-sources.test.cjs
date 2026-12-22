@@ -234,3 +234,35 @@ test('existing daily history migrates once, then raw remains authoritative on re
   assert.equal(sheets.get('Cycle inputs'), cycles);
   assert.deepEqual(cycles.rows, [['2024-12-29'], ['2025-01-25']]);
 });
+
+test('tracker cycle colors count each start date once in both data sources', () => {
+  const local = {
+    SpreadsheetApp: {newConditionalFormatRule() {
+      const rule = {
+        whenFormulaSatisfied(formula) { this.formula = formula; return this; },
+        setBackground() { return this; },
+        setRanges() { return this; },
+        build() { return this; },
+      };
+      return rule;
+    }},
+  };
+  vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), local);
+  let rules;
+  const tab = {
+    getRange: () => ({setValue() {}, getFormula() {}, setFormula() {}}),
+    getConditionalFormatRules: () => [],
+    setConditionalFormatRules: value => { rules = value; },
+  };
+  for (const [example, source] of [[false, 'Cycle inputs\'!A2:A'], [true, 'Example data\'!T2:T']]) {
+    local.writeYearTracker_({getSheetByName: () => tab}, example);
+    const cycle = rules.filter(rule => rule.formula.includes('RDS_TRACKER_CYCLE'));
+    assert.equal(cycle.length, 3);
+    const range = 'INDIRECT("\'' + source + '")';
+    const count = 'COUNTUNIQUEIFS(' + range + ',' + range + ',">0",' + range +
+      ',"<="&DATE(YEAR(TODAY()),ROW()-53,COLUMN()-1))';
+    for (const [index, rule] of cycle.entries()) {
+      assert.ok(rule.formula.includes('ISNUMBER(B54),MOD(' + count + '-1,3)=' + index));
+    }
+  }
+});
