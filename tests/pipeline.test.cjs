@@ -8,6 +8,7 @@ function install() {
   const properties = {
     getProperty: key => values.get(key),
     setProperty: (key, value) => values.set(key, value),
+    setProperties: entries => Object.entries(entries).forEach(([k,v]) => values.set(k,v)),
     deleteProperty: key => values.delete(key),
   };
   const tabs = new Map();
@@ -21,7 +22,7 @@ function install() {
       const tab = {
         rows: [],
         getLastRow() { return this.rows.length + 1; },
-        getRange: () => ({setNumberFormat() {}}),
+        getRange: () => ({setNumberFormat() {}, getValues: () => tab.rows}),
       };
       tabs.set(name, tab);
       return tab;
@@ -81,7 +82,7 @@ function install() {
   ctx.exampleSource_ = () => example;
   ctx.writeGrid_ = (tab, headers, rows) => { tab.rows = rows; tab.headers = headers; };
   ctx.updatePeriodViews_ = (_, source) => { controls.reportMode = source; };
-  ctx.queueChartBuild_ = (_, source) => values.set('PENDING_CHART_SOURCE', source);
+  ctx.ScriptApp.newTrigger = () => ({timeBased() {return this;}, everyMinutes() {return this;}, create() {}});
   ctx.writeYearTracker_ = (_, isExample) => {
     const rows = tabs.get('Daily').rows;
     if (controls.chartError) {
@@ -222,6 +223,22 @@ test('corrected readings match hand-calculated totals across all five report per
   }
 });
 
+test('a failed Sandbox tracker update retries against the example even with populated raw data', () => {
+  const {ctx, controls, values, example, raw} = install();
+  ctx.sync_('sandbox', '2015-12-11', '2015-12-16');
+  assert.ok(raw.rows.length);
+  controls.chartError = true;
+  assert.throws(() => ctx.finishSourceCharts(), /Chart update interrupted/);
+  assert.equal(values.get('PENDING_CHART_SOURCE'), 'example');
+  assert.equal(controls.published, undefined);
+  ctx.finishSourceCharts();
+  assert.equal(values.has('PENDING_CHART_SOURCE'), false);
+  assert.equal(controls.published.source, 'example');
+  assert.equal(controls.chart.isExample, true);
+  assert.deepEqual(controls.chart.rows, example.rows);
+  assert.deepEqual(controls.published.rows, example.rows);
+});
+
 test('Sandbox retains API rows while reports and chart refresh use the fictional source', () => {
   const {ctx, controls, raw, example, tabs} = install();
   ctx.sync_('sandbox', '2015-12-11', '2015-12-16');
@@ -259,3 +276,92 @@ for (const status of [401, 403]) {
     assert.match(runs.at(-1).at(-1), /reconnect Oura.*heartrate/i);
   });
 }
+
+test('interruption after Weekly preserves work and a partial period cannot pass verification', () => {
+  const {ctx, raw, values, tabs} = install();
+  raw.rows = [['2025-01-01', 80]];
+  const write = ctx.writeGrid_;
+  ctx.writeGrid_ = (tab, ...args) => {
+    write(tab, ...args);
+    if (tab === tabs.get('Weekly')) throw Error('interrupted');
+  };
+  assert.throws(() => ctx.buildSourceReports_(ctx.getSpreadsheet_(), raw, 'raw'), /interrupted/);
+  assert.equal(values.get('PENDING_HISTORY_REPORTS'), 'true');
+  raw.rows.push(['2025-01-02', 70]);
+  ctx.writeGrid_ = write;
+  ctx.finishSourceCharts();
+  assert.equal(tabs.get('Weekly').rows[0][1], 75);
+  assert.equal(values.get('REPORT_REVISION'), '1');
+  ctx.queueChartBuild_(ctx.getSpreadsheet_(), 'raw');
+  tabs.get('Yearly').rows[0][1] = 0;
+  assert.throws(() => ctx.finishSourceCharts(), /mismatch/);
+  assert.equal(values.get('REPORT_REVISION'), '1');
+  ctx.finishSourceCharts();
+  assert.equal(values.get('REPORT_REVISION'), '2');
+  assert.equal(tabs.get('Yearly').rows[0][1], 75);
+});
+
+test('superseded chart work cannot acknowledge a newer revision', () => {
+  const {ctx, values, controls, raw} = install();
+  raw.rows = [['2025-01-01', 80]];
+  const book = ctx.getSpreadsheet_();
+  ctx.buildSourceReports_(book, raw, 'raw');
+  ctx.writeYearTracker_ = () => ctx.queueChartBuild_(book, 'example', true);
+  ctx.finishSourceCharts();
+  assert.equal(values.get('PENDING_CHART_SOURCE'), 'example');
+  assert.equal(values.has('REPORT_REVISION'), false);
+  assert.equal(controls.published, undefined);
+});
+
+test('retired triggers and superseded finalization cannot acknowledge queued work', () => {
+  const {ctx, raw, values, controls} = install();
+  const book = ctx.getSpreadsheet_();
+  raw.rows = [['2025-01-01', 80]];
+  ctx.buildSourceReports_(book, raw, 'raw');
+  ctx.finishSourceCharts({triggerUid:'retired'});
+  assert.equal(controls.published, undefined);
+  ctx.finalizeReportPages_ = () => ctx.queueChartBuild_(book, 'example', true);
+  ctx.finishSourceCharts();
+  assert.equal(values.get('PENDING_CHART_SOURCE'), 'example');
+  assert.equal(values.has('REPORT_REVISION'), false);
+});
+
+test('mapped archive handles conflicting dates, replay and later API corrections', () => {
+  const {ctx, raw, values, tabs, messages} = install();
+  const header = ['day', 'steps', 'activity_score', 'sleep_score', 'readiness_score'];
+  const table = [header, ['2024-02-29', '0', '', 78, 70], ['2024-02-29', 5, 1, 2, 3],
+    ['2024-02-28', 30, '', '', ''], ['2024-02-30', 0, '', '', ''],
+    ['2024-02-27', '', '', '', ''], ['2024-02-26', 1, 101, '', ''],
+    ['2024-02-25', -1, 90, '', ''], ['2024-02-24', 'abc', '', '', '']];
+  const book = ctx.getSpreadsheet_();
+  const notices = [];
+  book.toast = text => notices.push(text);
+  let formula = '=1';
+  tabs.set('Archive import', {getDataRange: () => ({
+    getValues: () => table, getFormulas: () => [[formula]]
+  })});
+  raw.rows = [['2024-02-28', '', '', 99, ...Array(14).fill('')]];
+  assert.throws(() => ctx.importArchiveDays(), /personal sync/);
+  values.set('DATA_MODE', 'personal');
+  assert.throws(() => ctx.importArchiveDays(), /values only/);
+  assert.throws(() => ctx.planArchive_([['date']], []), /header/);
+  formula = '';
+  raw.rows.push(raw.rows[0]);
+  assert.throws(() => ctx.importArchiveDays(), /saved date keys/);
+  raw.rows.pop();
+  ctx.importArchiveDays();
+  ctx.finishSourceCharts();
+  assert.equal(raw.rows[0][3], 99);
+  assert.deepEqual([...raw.rows[1].slice(0, 6)], ['2024-02-29', '', 78, 0, '', 70]);
+  assert.deepEqual(tabs.get('Daily').rows, raw.rows);
+  ctx.fetchOura_ = (_, name) => name === 'daily_activity' ? [{day:'2024-02-29', steps:55}] : [];
+  ctx.fetchHeartRate_ = () => [];
+  ctx.sync_('personal', '2024-02-29', '2024-03-01');
+  ctx.importArchiveDays();
+  ctx.finishSourceCharts();
+  assert.equal(raw.rows.length, 2);
+  assert.equal(raw.rows[1][3], 55);
+  assert.equal(raw.rows[1][2], 78);
+  assert.deepEqual(notices, ['Imported 1, skipped 2, rejected 5', 'Imported 0, skipped 3, rejected 5']);
+  assert.equal(messages.length, 0);
+});
