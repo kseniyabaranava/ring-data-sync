@@ -101,6 +101,11 @@ function pausePersonalHistory() {
   }
 }
 
+function historyDays_(saved) {
+  const size = Number(saved);
+  return Number.isInteger(size) && size >= 1 && size <= 31 ? size : 31;
+}
+
 // Walk backward in bounded date ranges. Save the cursor only after a batch succeeds.
 function importHistoryBatch() {
   const lock = LockService.getDocumentLock();
@@ -113,9 +118,9 @@ function importHistoryBatch() {
     // Let the report trigger publish queued data before the next historical write.
     while (end > HISTORY_FLOOR && Date.now() - started < 150000 &&
         !props.getProperty('PENDING_CHART_SOURCE')) {
-      const candidate = shiftDay_(end, -Number(props.getProperty('HISTORY_DAYS') || 31));
+      const candidate = shiftDay_(end, -historyDays_(props.getProperty('HISTORY_DAYS')));
       const first = candidate < HISTORY_FLOOR ? HISTORY_FLOOR : candidate;
-            // A busy writer defers this batch without spending a retry or skipping any dates.
+      // A busy writer defers this batch without spending a retry or skipping any dates.
       if (sync_('personal', first, end, null, true) === false) return;
       props.setProperty('HISTORY_END', first);
       props.deleteProperty('HISTORY_FAILURES');
@@ -125,7 +130,7 @@ function importHistoryBatch() {
     }
     if (end <= HISTORY_FLOOR) pausePersonalHistory();
   } catch (error) {
-    const days = Number(props.getProperty('HISTORY_DAYS') || 31);
+    const days = historyDays_(props.getProperty('HISTORY_DAYS'));
     if (days > 1 && /pagination limit/i.test(error.message)) {
       props.setProperty('HISTORY_DAYS', String(Math.floor(days / 2)));
     } else {
@@ -335,7 +340,14 @@ function sync_(mode, first, end, replaceRange, history) {
         properties.setProperty('PENDING_HISTORY_REPORTS', 'true');
         queueChartBuild_(sheet, source);
       }
-      log.appendRow([new Date(), history ? 'history' : mode, first, shiftDay_(end, -1), 'OK', incoming.length + ' days received']);
+      let summary = incoming.length + ' days received';
+      if (history) {
+        const count = raw.getLastRow() - 1;
+        const dates = count > 0 ? raw.getRange(2, 1, count, 1).getValues() : [];
+        const earliest = dates.reduce((min, [key]) => validDay_(key) && (!min || key < min) ? key : min, '');
+        summary += '. Earliest saved day: ' + (earliest || 'none');
+      }
+      log.appendRow([new Date(), history ? 'history' : mode, first, shiftDay_(end, -1), 'OK', summary]);
       SpreadsheetApp.flush();
       if (mode === 'personal' && !history) properties.deleteProperty('SYNC_ALERT_SENT_PERSONAL');
       if (first <= shiftDay_(today, -3) && end > today) properties.setProperty('LAST_REFRESH_' + mode, today);
