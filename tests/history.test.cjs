@@ -103,3 +103,14 @@ test('full history walks each calendar day once despite a bad saved batch size',
     assert.equal(seen.size, (Date.parse('2026-12-23') - Date.parse('2015-11-01')) / 86400000);
   }
 });
+
+test('history planning requires no services and handles the final window and retry', () => {
+  const ctx = {};
+  for (const file of ['Metrics', 'Code']) {
+    vm.runInNewContext(fs.readFileSync('apps-script/' + file + '.gs', 'utf8'), ctx);
+  }
+  assert.equal(ctx.historyWindow_('2015-11-02', '31').next, '2015-11-01');
+  assert.equal(ctx.historyWindow_('2015-11-01', '1'), null);
+  assert.equal(ctx.historyRetry_('31', '0', true).days, 15);
+  assert.equal(ctx.historyRetry_('1', '1', true).failures, 2);
+});
