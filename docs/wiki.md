@@ -34,6 +34,12 @@ Daily summaries use one row per date. Sleep duration, deep sleep, bedtime, wake 
 
 Year tracker uses the active daily report. Cycle inputs accept confirmed starts. The daily count starts at 1. Quarter and year averages include completed cycles with duplicates removed.
 
+### Confirmed cycle starts
+
+In personal mode, enter the first day of each cycle as a date in **Cycle inputs**, starting at A2. Leave uncertain dates blank. Correct a date by replacing it. The daily count restarts at one and each distinct start changes the calendar color once. Refresh the reports after a correction. With no dates, the calendar legend explains where to enter them. The demo reads its own dates.
+
+The [Oura API](https://cloud.ouraring.com/v2/docs) describes tags that can span multiple days or repeat. A repeated label or the beginning of a range alone does not establish a confirmed start. The importer ignores these tags. No automatic cycle mapping is enabled.
+
 ## Private sync alerts
 
 Configure `SYNC_ALERT_EMAIL` in Script Properties and approve the Google send-mail permission. Repeated failures in the same process are suppressed until a successful run. The [v0.1.0 acceptance run](test-run.md) verified delivery, duplicate suppression and recovery. [Setup details](setup.md#optional-private-failure-email)

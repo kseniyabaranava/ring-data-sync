@@ -729,6 +729,15 @@ function writeYearTracker_(ss, example) {
     });
   }
 
+  const cycleSource = example ? "'Example data'!T2:T" : "'Cycle inputs'!A2:A";
+  const hint = example ? 'No confirmed example starts.' : 'Enter confirmed start dates in Cycle inputs, column A.';
+  const legend = '=IF(COUNT(' + cycleSource + ')=0,"' + hint + '","A change of color marks the start of a new cycle.")';
+  const legendCell = tab.getRange('A52');
+  const previous = legendCell.getFormula();
+  const owned = previous ? previous.startsWith("=IF(COUNT('") && previous.endsWith('marks the start of a new cycle.")')
+    : ['', 'A change of color marks the start of a new cycle.'].includes(legendCell.getValue());
+  if (owned && previous !== legend) legendCell.setFormula(legend);
+
   tab.getRange('A2').setValue(example ? 'Fictional data · filled days in the current year' : 'Oura data · filled days in the current year');
   yearTrackerFormulas_().forEach((formula,i) => {
     const anchor = tab.getRange(sections[i]+3,2);
