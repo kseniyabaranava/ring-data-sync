@@ -79,3 +79,17 @@ See the [v0.1.0 acceptance record](test-run.md) for test results, environments a
 - **December 2026** · This standalone template was started with an official Sandbox demo and a separate personal OAuth path.
 
 [Back to the README](../README.md)
+
+## Import mapped archive days
+
+Use a private personal workbook after the first successful sync. Keep a backup. From a [Membership Hub download](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data), select daily summaries by local calendar day. This adapter accepts a manually mapped table only. It does not open ZIP files or infer vendor column names. If a date or unit is unclear, stop before pasting.
+
+Create an **Archive import** tab, format column A as plain text and paste values only. Use these five headings in this order.
+
+| day | steps | activity_score | sleep_score | readiness_score |
+| --- | ---: | ---: | ---: | ---: |
+| 2024-02-29 | 0 |  | 78 | 70 |
+
+Use YYYY-MM-DD, a nonnegative whole step count and whole daily scores from 0 to 100. Leave unknown fields blank. Supply at least one measurement. Never paste identifiers, notes or tokens.
+
+Select **Wellness Sync → Import mapped archive days**. The notice counts imported, skipped and rejected rows. Existing days win, then the first valid archive row per date. Later API readings can update those dates. Wait for the queued rebuild, compare the raw dates and reports, then remove the staging tab. If interrupted, repeat the same import. To undo, restore the private backup and refresh reports.

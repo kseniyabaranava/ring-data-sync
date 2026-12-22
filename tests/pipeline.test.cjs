@@ -317,3 +317,43 @@ test('retired triggers and superseded finalization cannot acknowledge queued wor
   assert.equal(values.get('PENDING_CHART_SOURCE'), 'example');
   assert.equal(values.has('REPORT_REVISION'), false);
 });
+
+test('mapped archive handles conflicting dates, replay and later API corrections', () => {
+  const {ctx, raw, values, tabs, messages} = install();
+  const header = ['day', 'steps', 'activity_score', 'sleep_score', 'readiness_score'];
+  const table = [header, ['2024-02-29', '0', '', 78, 70], ['2024-02-29', 5, 1, 2, 3],
+    ['2024-02-28', 30, '', '', ''], ['2024-02-30', 0, '', '', ''],
+    ['2024-02-27', '', '', '', ''], ['2024-02-26', 1, 101, '', ''],
+    ['2024-02-25', -1, 90, '', ''], ['2024-02-24', 'abc', '', '', '']];
+  const book = ctx.getSpreadsheet_();
+  const notices = [];
+  book.toast = text => notices.push(text);
+  let formula = '=1';
+  tabs.set('Archive import', {getDataRange: () => ({
+    getValues: () => table, getFormulas: () => [[formula]]
+  })});
+  raw.rows = [['2024-02-28', '', '', 99, ...Array(14).fill('')]];
+  assert.throws(() => ctx.importArchiveDays(), /personal sync/);
+  values.set('DATA_MODE', 'personal');
+  assert.throws(() => ctx.importArchiveDays(), /values only/);
+  assert.throws(() => ctx.planArchive_([['date']], []), /header/);
+  formula = '';
+  raw.rows.push(raw.rows[0]);
+  assert.throws(() => ctx.importArchiveDays(), /saved date keys/);
+  raw.rows.pop();
+  ctx.importArchiveDays();
+  ctx.finishSourceCharts();
+  assert.equal(raw.rows[0][3], 99);
+  assert.deepEqual([...raw.rows[1].slice(0, 6)], ['2024-02-29', '', 78, 0, '', 70]);
+  assert.deepEqual(tabs.get('Daily').rows, raw.rows);
+  ctx.fetchOura_ = (_, name) => name === 'daily_activity' ? [{day:'2024-02-29', steps:55}] : [];
+  ctx.fetchHeartRate_ = () => [];
+  ctx.sync_('personal', '2024-02-29', '2024-03-01');
+  ctx.importArchiveDays();
+  ctx.finishSourceCharts();
+  assert.equal(raw.rows.length, 2);
+  assert.equal(raw.rows[1][3], 55);
+  assert.equal(raw.rows[1][2], 78);
+  assert.deepEqual(notices, ['Imported 1, skipped 2, rejected 5', 'Imported 0, skipped 3, rejected 5']);
+  assert.equal(messages.length, 0);
+});
