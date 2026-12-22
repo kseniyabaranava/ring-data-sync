@@ -80,7 +80,7 @@ test('fresh reports apply preset dimensions once and refreshes preserve owner ed
   })}};
   vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), sandbox);
   sandbox.applyPeriodStyle_ = () => {};
-  const widths = [84, 150, 61, 64, 48];
+  const widths = [84, 150, 106, 64, 48];
   const views = ctx.periodViews_('TODAY()');
   views.forEach((view, index) => {
     const calls = [];
@@ -95,7 +95,7 @@ test('fresh reports apply preset dimensions once and refreshes preserve owner ed
     sandbox.initializePeriodLayout_(tab, view, index);
     assert.deepEqual(calls, [
       ['column', 1, widths[index]], ['columns', 2, view.width - 1, 48],
-      ['header', view.headerRow, 1, 145],
+      ['header', view.headerRow, 1, 176],
       ['row', view.headerRow - 1, index === 0 ? 24 : 32],
       ...(index === 0 ? [['row', 1, 32]] : []),
     ]);
