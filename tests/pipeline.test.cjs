@@ -408,3 +408,18 @@ test('mapped archive handles conflicting dates, replay and later API corrections
   assert.deepEqual(notices, ['Imported 1, skipped 2, rejected 5', 'Imported 0, skipped 3, rejected 5']);
   assert.equal(messages.length, 0);
 });
+
+test('received-day wording keeps the history suffix and the existing status column', () => {
+  for (const [first, end, expected] of [
+    ['2015-11-03', '2015-11-04', '0 days received'],
+    ['2015-11-02', '2015-11-03', '1 day received'],
+    ['2015-12-01', '2015-12-15', '2 days received'],
+  ]) {
+    for (const history of [false, true]) {
+      const {ctx, runs, raw} = install();
+      ctx.sync_('personal', first, end, null, history);
+      const suffix = history ? '. Earliest saved day: ' + (raw.rows[0]?.[0] || 'none') : '';
+      assert.deepEqual(Array.from(runs.at(-1).slice(3)), ['OK', expected + suffix]);
+    }
+  }
+});
