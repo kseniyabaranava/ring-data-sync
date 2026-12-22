@@ -107,6 +107,19 @@ function historyDays_(saved) {
   return Number.isInteger(size) && size >= 1 && size <= 31 ? size : 31;
 }
 
+function historyWindow_(end, saved) {
+  if (!end || end <= HISTORY_FLOOR) return null;
+  const candidate = shiftDay_(end, -historyDays_(saved));
+  const first = candidate < HISTORY_FLOOR ? HISTORY_FLOOR : candidate;
+  return {first, end, next: first};
+}
+
+function historyRetry_(saved, failures, pagination) {
+  const days = historyDays_(saved);
+  if (pagination && days > 1) return {days: Math.floor(days / 2)};
+  return {failures: Number(failures || 0) + 1};
+}
+
 // Walk backward in bounded date ranges. Save the cursor only after a batch succeeds.
 function importHistoryBatch() {
   const lock = LockService.getDocumentLock();
@@ -119,23 +132,22 @@ function importHistoryBatch() {
     // Let the report trigger publish queued data before the next historical write.
     while (end > HISTORY_FLOOR && Date.now() - started < 150000 &&
         !props.getProperty('PENDING_CHART_SOURCE')) {
-      const candidate = shiftDay_(end, -historyDays_(props.getProperty('HISTORY_DAYS')));
-      const first = candidate < HISTORY_FLOOR ? HISTORY_FLOOR : candidate;
-      // A busy writer defers this batch without spending a retry or skipping any dates.
-      if (sync_('personal', first, end, null, true) === false) return;
-      props.setProperty('HISTORY_END', first);
+      const plan = historyWindow_(end, props.getProperty('HISTORY_DAYS'));
+      if (sync_('personal', plan.first, end, null, true) === false) return;
+      props.setProperty('HISTORY_END', plan.next);
       props.deleteProperty('HISTORY_FAILURES');
       props.deleteProperty('SYNC_ALERT_SENT_HISTORY');
       props.deleteProperty('HISTORY_DAYS');
-      end = first;
+      end = plan.next;
     }
     if (end <= HISTORY_FLOOR) pausePersonalHistory();
   } catch (error) {
-    const days = historyDays_(props.getProperty('HISTORY_DAYS'));
-    if (days > 1 && /pagination limit/i.test(error.message)) {
-      props.setProperty('HISTORY_DAYS', String(Math.floor(days / 2)));
+    const retry = historyRetry_(props.getProperty('HISTORY_DAYS'),
+      props.getProperty('HISTORY_FAILURES'), /pagination limit/i.test(error.message));
+    if (retry.days) {
+      props.setProperty('HISTORY_DAYS', String(retry.days));
     } else {
-      const failures = Number(props.getProperty('HISTORY_FAILURES') || 0) + 1;
+      const failures = retry.failures;
       props.setProperty('HISTORY_FAILURES', String(failures));
       if (failures >= 3) {
         sendSyncFailureAlert_(props, 'HISTORY');
