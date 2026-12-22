@@ -293,28 +293,39 @@ test('tracker cycle colors count each start date once in both data sources', () 
     SpreadsheetApp: {newConditionalFormatRule() {
       const rule = {
         whenFormulaSatisfied(formula) { this.formula = formula; return this; },
-        setBackground() { return this; },
-        setRanges() { return this; },
+        setBackground(color) { this.color = color; return this; },
+        setRanges(ranges) { this.ranges = ranges; return this; },
+        getBooleanCondition() { return {getCriteriaValues: () => [this.formula]}; },
         build() { return this; },
       };
       return rule;
     }},
   };
   vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), local);
-  let rules, legend, label = '';
+  let legend, label = '';
+  const ownerRule = {getBooleanCondition: () => null};
+  let rules = [ownerRule];
   const tab = {
-    getRange: cell => ({setValue() {}, getValue() { return label; }, getFormula() {}, setFormula(value) {
+    getRange: (cell, ...args) => ({coords:[cell,...args], setValue() {}, getValue() { return label; }, getFormula() {}, setFormula(value) {
       if (cell === 'A52') legend = value;
     }}),
-    getConditionalFormatRules: () => [],
+    getConditionalFormatRules: () => rules,
     setConditionalFormatRules: value => { rules = value; },
   };
   for (const [example, source] of [[false, 'Cycle inputs\'!A2:A'], [true, 'Example data\'!T2:T']]) {
-    local.writeYearTracker_({getSheetByName: () => tab}, example);
+    const refresh = () => local.writeYearTracker_({getSheetByName: () => tab}, example);
+    refresh();
+    refresh();
+    assert.ok(rules.includes(ownerRule));
     assert.ok(legend.includes("COUNT('" + source + ")=0"));
     assert.equal(legend.includes('Enter confirmed start dates'), !example);
-    const cycle = rules.filter(rule => rule.formula.includes('RDS_TRACKER_CYCLE'));
+    const cycle = rules.filter(rule => rule.formula?.includes('RDS_TRACKER_CYCLE'));
     assert.equal(cycle.length, 3);
+    assert.deepEqual(Array.from(cycle, rule => rule.color), ['#f3c9d6','#d5c9ee','#bfe2dc']);
+    for (const rule of cycle) {
+      assert.equal(rule.ranges.length, 1);
+      assert.deepEqual(rule.ranges[0].coords, [54, 2, 12, 31]);
+    }
     const range = 'INDIRECT("\'' + source + '")';
     const count = 'COUNTUNIQUEIFS(' + range + ',' + range + ',">0",' + range +
       ',"<="&DATE(YEAR(TODAY()),ROW()-53,COLUMN()-1))';
