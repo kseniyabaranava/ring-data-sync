@@ -6,6 +6,22 @@ I developed this with Codex to keep my Oura history useful as devices and apps c
 
 [Release v0.1.0](https://github.com/kseniyabaranava/ring-data-sync/releases/tag/v0.1.0) · [Portfolio case](docs/portfolio-case.md) · [Getting started](docs/setup.md) · [Wiki](https://github.com/kseniyabaranava/ring-data-sync/wiki) · [How it works](https://github.com/kseniyabaranava/ring-data-sync/wiki/How-it-works)
 
+## Recover a stale report
+
+A refresh stops just after Weekly is written. One more day arrives before the retry. Publishing the old weekly value would make the report look current while it still covers only one day.
+
+From the root of a clean checkout with Node.js 22 or later, run the [pipeline test](tests/pipeline.test.cjs).
+
+```sh
+node --test \
+  --test-name-pattern="after Weekly" \
+  tests/pipeline.test.cjs
+```
+
+Look for one passing match. The synthetic values 80 and 70 produce a weekly average of 75. The test then changes the annual value to zero. Verification refuses to advance the revision until a rebuild restores 75.
+
+The [data flow](docs/assets/ring-data-flow.svg) separates raw rows from published reports. The extra verification pass costs time but prevents a partial write from appearing complete. This offline test uses no account. See the [connected checks and limits](docs/test-run.md) and [history roadmap](https://github.com/kseniyabaranava/ring-data-sync/issues/21).
+
 ## Try it in Google Sheets
 
 To see the output before installing, open the [fictional report preview](docs/portfolio-case.md#preview-the-output).
