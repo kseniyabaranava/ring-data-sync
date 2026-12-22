@@ -14,6 +14,7 @@ function simulatedBook() {
     PropertiesService: {getScriptProperties: () => ({
       getProperty: key => values.get(key),
       setProperty: (key, value) => values.set(key, value),
+      setProperties: entries => Object.entries(entries).forEach(([k,v]) => values.set(k,v)),
       deleteProperty: key => values.delete(key),
     })},
     LockService: {getScriptLock: () => ({waitLock() {}, tryLock: () => true, releaseLock() {}})},
@@ -33,7 +34,7 @@ function simulatedBook() {
       const tab = {
         rows: [],
         getLastRow: () => tab.rows.length + 1,
-        getRange: () => ({setNumberFormat() {}}),
+        getRange: () => ({setNumberFormat() {}, getValues: () => tab.rows}),
         appendRow() {},
       };
       tabs.set(name, tab);
@@ -56,12 +57,12 @@ function simulatedBook() {
     return raw;
   };
   context.exampleSource_ = () => ss.getSheetByName('Example data');
-  context.readSourceRows_ = tab => tab.rows.slice();
+  context.readSourceRows_ = tab => tab?.rows.slice() ?? [];
   context.writeGrid_ = (tab, _headers, rows) => { tab.rows = rows; };
   context.styleHeading_ = () => {};
   context.removeLegacyCalorieColumns_ = () => {};
   context.updatePeriodViews_ = (_, mode) => viewModes.push(mode);
-  context.writeSourceCharts_ = (_, rows, fictional) => charts.push({rows, fictional});
+  context.writeYearTracker_ = (_, fictional) => charts.push({rows: tabs.get('Daily').rows, fictional});
   context.finalizeReportPages_ = (_, rows, source) => {
     commits.push({rows, source});
     values.set('REPORT_SOURCE', source);
