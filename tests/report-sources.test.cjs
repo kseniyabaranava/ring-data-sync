@@ -19,12 +19,29 @@ test('the portable five-year demo is complete and uses separate example cycles',
 
 });
 
+test('cycle formulas select one source before rendering on each mode switch', () => {
+  const personal = "'Cycle inputs'!A2:A";
+  const sample = "'Example data'!T2:T";
+  for (const example of [false, true, false]) {
+    const views = ctx.periodViews_('TODAY()', example);
+    const formulas = [
+      views[0].rows.flat().find(cell => String(cell).includes('starts,')),
+      ...views.slice(-2).map(view => view.cycleAverage)
+    ];
+    for (const formula of formulas) {
+      assert.ok(formula.includes(example ? sample : personal));
+      assert.ok(!formula.includes(example ? personal : sample));
+    }
+  }
+});
+
 test('demo reports use Example data instead of raw Sandbox records', () => {
   const reports = {};
   const raw = 'Raw Data from Oura';
   const example = 'Example data';
   const exampleRows = [['2022-01-01', 6000], ['2026-12-31', 8000]];
   const sandbox = {
+    SpreadsheetApp: {flush() {}},
     PropertiesService: {getScriptProperties: () => ({deleteProperty() {}})},
   };
   vm.runInNewContext(fs.readFileSync('apps-script/Metrics.gs', 'utf8'), sandbox);
@@ -80,7 +97,7 @@ test('fresh reports apply preset dimensions once and refreshes preserve owner ed
   })}};
   vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), sandbox);
   sandbox.applyPeriodStyle_ = () => {};
-  const widths = [84, 150, 61, 64, 48];
+  const widths = [84, 150, 106, 64, 48];
   const views = ctx.periodViews_('TODAY()');
   views.forEach((view, index) => {
     const calls = [];
@@ -95,7 +112,7 @@ test('fresh reports apply preset dimensions once and refreshes preserve owner ed
     sandbox.initializePeriodLayout_(tab, view, index);
     assert.deepEqual(calls, [
       ['column', 1, widths[index]], ['columns', 2, view.width - 1, 48],
-      ['header', view.headerRow, 1, 145],
+      ['header', view.headerRow, 1, 176],
       ['row', view.headerRow - 1, index === 0 ? 24 : 32],
       ...(index === 0 ? [['row', 1, 32]] : []),
     ]);
@@ -124,6 +141,40 @@ test('report formats and conditional shading cover the agreed metrics', () => {
     ['#b7e0b7', '#dbedbf', '#ffeaa5', '#ffc693', '#f4adad']);
 });
 
+test('period boundaries stay ISO strings when Sheets parses the grid', () => {
+  const formats = [];
+  const sheet = {
+    getLastRow: () => 0, getMaxRows: () => 100, setFrozenRows() {},
+    getRange(row, column, height, width) {
+      return {
+        setNumberFormat(format) { formats.push([row, column, height, width, format]); },
+        setValues() { assert.deepEqual(formats, [[1, 1, 2, 1, '@'], [1, 13, 2, 2, '@']]); },
+        setFontWeight() { return this; }, setBackground() {}
+      };
+    }
+  };
+  const rows = ctx.summarize_([['2026-01-01', 7]])[0];
+  ctx.writeGrid_(sheet, ['Period', ...rows[0].slice(1).map(() => '')], rows);
+});
+
+test('tracker readback catches wrong values, formula errors and missing anchors', () => {
+  const grid = Array.from({length:60}, () => Array(31).fill(''));
+  const formulas = ctx.yearTrackerFormulas_();
+  const tab = {getRange: r => ({getValues: () => grid, getFormula: () => formulas[(r-6)/16]})};
+  const verify = () => ctx.verifyTracker_(tab, [['2024-02-29',7,0,500,83]], '2024');
+  grid[1][28] = 0;
+  grid[17][28] = 83;
+  assert.equal(verify(), true);
+  grid[1][28] = '';
+  assert.equal(verify(), false);
+  grid[1][28] = 0;
+  grid[48][0] = '#REF!';
+  assert.equal(verify(), false);
+  grid[48][0] = '';
+  formulas[2] = '';
+  assert.equal(verify(), false);
+});
+
 test('report worker retries after tracker failure and finishes with the latest saved rows', () => {
   const values = new Map([['PENDING_CHART_SOURCE', 'raw'], ['PENDING_HISTORY_REPORTS', 'true']]);
   const raw = [['2025-01-01', 7], ['2025-01-02', 8]];
@@ -135,6 +186,7 @@ test('report worker retries after tracker failure and finishes with the latest s
   const sandbox = {
     PropertiesService: {getScriptProperties: () => ({
       getProperty: key => values.get(key),
+      setProperties: entries => Object.entries(entries).forEach(([k,v]) => values.set(k,v)),
       deleteProperty: key => values.delete(key),
     })},
     LockService: {getScriptLock: () => ({tryLock: () => true, releaseLock() {}})},
@@ -155,6 +207,7 @@ test('report worker retries after tracker failure and finishes with the latest s
     assert.deepEqual(rows, raw);
     if (++chartAttempts === 1) throw Error('Chart update interrupted');
   };
+  sandbox.verifyPeriodRows_ = () => true;
   sandbox.finalizeReportPages_ = (_, rows, source) => {
     assert.deepEqual(rows, raw);
     assert.equal(source, 'raw');
@@ -233,4 +286,55 @@ test('existing daily history migrates once, then raw remains authoritative on re
   assert.deepEqual(Array.from(raw.rows), expected);
   assert.equal(sheets.get('Cycle inputs'), cycles);
   assert.deepEqual(cycles.rows, [['2024-12-29'], ['2025-01-25']]);
+});
+
+test('tracker cycle colors count each start date once in both data sources', () => {
+  const local = {
+    SpreadsheetApp: {newConditionalFormatRule() {
+      const rule = {
+        whenFormulaSatisfied(formula) { this.formula = formula; return this; },
+        setBackground() { return this; },
+        setRanges() { return this; },
+        build() { return this; },
+      };
+      return rule;
+    }},
+  };
+  vm.runInNewContext(fs.readFileSync('apps-script/Code.gs', 'utf8'), local);
+  let rules, legend, label = '';
+  const tab = {
+    getRange: cell => ({setValue() {}, getValue() { return label; }, getFormula() {}, setFormula(value) {
+      if (cell === 'A52') legend = value;
+    }}),
+    getConditionalFormatRules: () => [],
+    setConditionalFormatRules: value => { rules = value; },
+  };
+  for (const [example, source] of [[false, 'Cycle inputs\'!A2:A'], [true, 'Example data\'!T2:T']]) {
+    local.writeYearTracker_({getSheetByName: () => tab}, example);
+    assert.ok(legend.includes("COUNT('" + source + ")=0"));
+    assert.equal(legend.includes('Enter confirmed start dates'), !example);
+    const cycle = rules.filter(rule => rule.formula.includes('RDS_TRACKER_CYCLE'));
+    assert.equal(cycle.length, 3);
+    const range = 'INDIRECT("\'' + source + '")';
+    const count = 'COUNTUNIQUEIFS(' + range + ',' + range + ',">0",' + range +
+      ',"<="&DATE(YEAR(TODAY()),ROW()-53,COLUMN()-1))';
+    for (const [index, rule] of cycle.entries()) {
+      assert.ok(rule.formula.includes('ISNUMBER(B54),MOD(' + count + '-1,3)=' + index));
+    }
+  }
+  label = 'Custom legend';
+  legend = null;
+  local.writeYearTracker_({getSheetByName: () => tab}, false);
+  assert.equal(legend, null);
+});
+
+test('one source rule covers Sandbox, first import and legacy manual refresh', () => {
+  for (const lastRow of [0,1,2,1827]) {
+    const raw = {getLastRow: () => lastRow};
+    assert.throws(() => ctx.reportSource_('unknown', raw), /Unknown report source/);
+    assert.equal(ctx.reportSource_('sandbox', raw), 'example');
+    for (const mode of ['personal', null]) {
+      assert.equal(ctx.reportSource_(mode, raw), lastRow > 1 ? 'raw' : 'example');
+    }
+  }
 });

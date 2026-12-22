@@ -4,7 +4,7 @@ Keep your Oura Ring history in a Google Sheet you control. Track sleep, activity
 
 I developed this with Codex to keep my Oura history useful as devices and apps change. It is the public Oura component of **My Life in Data**, part of my **Me, Myself & I** portfolio. I define the requirements, structure the reporting workflow, and verify updates from source records through the final reports. The [case study](docs/portfolio-case.md) explains the wider project, my contribution, technical decisions and defects that shaped the requirements.
 
-[Release v0.1.0](https://github.com/kseniyabaranava/ring-data-sync/releases/tag/v0.1.0) · [Portfolio case](docs/portfolio-case.md) · [Getting started](docs/setup.md) · [Documentation](docs/wiki.md)
+[Release v0.1.0](https://github.com/kseniyabaranava/ring-data-sync/releases/tag/v0.1.0) · [Portfolio case](docs/portfolio-case.md) · [Getting started](docs/setup.md) · [Wiki](https://github.com/kseniyabaranava/ring-data-sync/wiki) · [How it works](https://github.com/kseniyabaranava/ring-data-sync/wiki/How-it-works)
 
 ## Try it in Google Sheets
 
@@ -38,13 +38,19 @@ See the [Oura registration notes](oura-registration.txt) for the application fie
 
 After connecting your Oura account, choose **Wellness Sync → Import all available history**. Ring Data Sync scans backward from today to 1 November 2015 in resumable windows of up to 31 days. It imports the records your account returns and continues through empty windows. Choose **Pause history import** to pause and **Import all available history** to resume. Check **Sync Runs** for progress.
 
-You can also request a personal data archive from **Membership Hub → Export data** to keep your own copy. Importing that archive into Ring Data Sync is planned. [Oura export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
+You can also request a personal data archive from **Membership Hub → Export data** to keep your own copy. [Import activity days](docs/wiki.md#import-mapped-archive-days) from a supported CSV before continuing with recent API updates. [Oura export guide](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)
 
 ## What you get
 
 **Sync Runs** identifies the active source. **Raw Data from Oura** and **Example data** are separate. The first personal batch with records switches the reports to Oura, and older batches refresh them as history arrives.
 
 The five report views compare days, weeks, months, quarters, and years. **Year tracker** shows current-year calendars for sleep, activity, stress versus recovery, and cycles. Days without readings remain blank. See the [documentation](docs/wiki.md) for the report details and [acceptance record](docs/test-run.md) for the tested revisions.
+
+## Optional 14-day score comparison
+
+After refreshing reports, add [ScoreComparison.gs](examples/ScoreComparison.gs) to the same Apps Script project and run `addScoreComparison` once. It leaves an existing **Score comparison** tab untouched. The standard sync and Year tracker work without this file.
+
+The chart compares Sleep, Activity and Readiness with each score’s median over the preceding 28 calendar days. Gaps indicate a missing score or fewer than 14 prior observations. Cycle labels come from **Day view**.
 
 ## Need help?
 
@@ -59,3 +65,7 @@ Keep credentials and actual readings in your private installation. Public exampl
 ## Developers
 
 Run `node --test tests/*.test.cjs`, `python3 -B -m unittest discover -s tests`, and `python3 scripts/check_publication.py`. See the [requirements and verification matrix](docs/requirements-and-verification.md).
+
+### Checking a report refresh
+
+The **Sync Runs** status shows the last checked revision. A refresh queues its work before replacing the report tables. The worker compares Daily with its source and reads back the weekly, monthly, quarterly and yearly values before recording the new revision. If a write stops halfway, leave the scheduled worker enabled so it can rebuild from saved rows. A failed check leaves the previous revision on display.

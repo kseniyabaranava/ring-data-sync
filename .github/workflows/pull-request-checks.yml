@@ -35,3 +35,11 @@ jobs:
       - name: Scan files and Git history
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         run: python3 scripts/check_publication.py
+      - name: Exercise rejection and clean recovery
+        run: |
+          python3 - <<'PYTHON'
+          from scripts.check_publication import scan
+          probe = b"gh" + b"p_" + b"Z" * 32
+          if not list(scan("probe.txt", probe)) or list(scan("probe.txt", b"clean")):
+              raise SystemExit("Unexpected publication check result")
+          PYTHON

@@ -43,3 +43,9 @@ The later private acceptance run reached the configured history boundary with no
 The dated chart observations apply to those revisions. v0.1.0 uses the Year tracker.
 
 </details>
+
+## Repeating the source cutover check
+
+Run `node --test tests/cutover.test.cjs` for the simulated sync, manual refresh and tracker worker. The fixture uses different dates for Sandbox and example rows. It checks all five periods after the first populated personal batch and a repeat import. Empty and failed imports must leave the example reports intact.
+
+For each candidate, record the tested commit and results separately. The [workbook checklist](release-checklist.md) covers formula evaluation, rendered calendars, formatting after two refreshes and scheduled delivery.
