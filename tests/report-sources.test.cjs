@@ -253,3 +253,19 @@ test('existing daily history migrates once, then raw remains authoritative on re
   assert.equal(sheets.get('Cycle inputs'), cycles);
   assert.deepEqual(cycles.rows, [['2024-12-29'], ['2025-01-25']]);
 });
+
+test('period boundaries stay ISO strings when Sheets parses the grid', () => {
+  const formats = [];
+  const sheet = {
+    getLastRow: () => 0, getMaxRows: () => 100, setFrozenRows() {},
+    getRange(row, column, height, width) {
+      return {
+        setNumberFormat(format) { formats.push([row, column, height, width, format]); },
+        setValues() { assert.deepEqual(formats, [[1, 1, 2, 1, '@'], [1, 13, 2, 2, '@']]); },
+        setFontWeight() { return this; }, setBackground() {}
+      };
+    }
+  };
+  const rows = ctx.summarize_([['2026-01-01', 7]])[0];
+  ctx.writeGrid_(sheet, ['Period', ...rows[0].slice(1).map(() => '')], rows);
+});

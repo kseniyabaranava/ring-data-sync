@@ -376,6 +376,7 @@ function writeGrid_(sheet, header, rows) {
   const grid = [header, ...rows];
   if (sheet.getMaxRows() < grid.length) sheet.insertRowsAfter(sheet.getMaxRows(), grid.length - sheet.getMaxRows());
   sheet.getRange(1, 1, grid.length, 1).setNumberFormat('@');
+  if (header[0] === 'Period') sheet.getRange(1, 13, grid.length, 2).setNumberFormat('@');
   sheet.getRange(1, 1, grid.length, header.length).setValues(grid);
   if (oldRows > grid.length) sheet.getRange(grid.length + 1, 1, oldRows - grid.length, header.length).clearContent();
   sheet.getRange(1, 1, 1, header.length).setFontWeight('bold').setBackground('#e4f1ed');
