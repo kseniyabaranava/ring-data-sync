@@ -85,3 +85,21 @@ test('failure alerts require a single valid destination and use a fixed safe pay
   assert.deepEqual(messages, [[address, 'Ring Data Sync: sync needs attention',
     'A personal Oura sync could not complete. Open your private spreadsheet and review Sync Runs.']]);
 });
+
+test('full history walks each calendar day once despite a bad saved batch size', () => {
+  for (const size of ['0', '120', '-1', 'broken', '1.5']) {
+    const seen = new Set();
+    const w = worker('2026-12-23', (_, first, end) => {
+      const start = Date.parse(first), stop = Date.parse(end);
+      assert.ok(stop > start && stop - start <= 31 * 86400000);
+      for (let t = start; t < stop; t += 86400000) {
+        assert.equal(seen.has(t), false);
+        seen.add(t);
+      }
+    });
+    w.values.HISTORY_DAYS = size;
+    w.run();
+    assert.equal(w.values.HISTORY_END, '2015-11-01');
+    assert.equal(seen.size, (Date.parse('2026-12-23') - Date.parse('2015-11-01')) / 86400000);
+  }
+});

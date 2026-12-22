@@ -29,6 +29,10 @@ function install() {
     },
   };
   const raw = book.insertSheet('Raw Data from Oura');
+  raw.getRange = (row, column, height, width) => {
+    assert.deepEqual([row, column, height, width], [2, 1, raw.rows.length, 1]);
+    return {getValues: () => raw.rows.map(([key]) => [key])};
+  };
   const example = book.insertSheet('Example data');
   example.rows = [['2026-12-31', 9999]];
   const log = book.insertSheet('Sync Runs');
@@ -128,6 +132,10 @@ test('personal source cutover and interrupted backfill converge to the clean imp
 
   assert.deepEqual(JSON.parse(JSON.stringify(raw.rows)), JSON.parse(JSON.stringify(clean.raw.rows)));
   assert.deepEqual(Array.from(raw.rows, row => row[0]), ['2015-11-02', '2015-12-03', '2015-12-14']);
+  const history = resumed.runs.filter(row => row[0] === 'history' && row[3] === 'OK');
+  assert.equal(history.at(-1)[1], '2015-11-01');
+  assert.match(history.at(-1)[4], /Earliest saved day: 2015-11-02/);
+  assert.ok(!JSON.stringify(history).includes('2026-12-31'));
   assert.deepEqual(example.rows, [['2026-12-31', 9999]]);
   assert.equal(controls.reportMode, 'personal');
   assert.equal(controls.published.source, 'raw');
