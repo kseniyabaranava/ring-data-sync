@@ -71,3 +71,13 @@ test('each report period keeps real zeros and excludes missing observations acro
   assert.deepEqual(quarter.map(row => [row[0], row[3]]), [['2025-Q1', 9000], ['2024-Q4', 3000]]);
   assert.deepEqual(year.map(row => [row[0], row[3]]), [['2025', 9000], ['2024', 3000]]);
 });
+
+test('ambiguous and repeated tags never become confirmed cycle starts', () => {
+  const local = {};
+  require('node:vm').runInNewContext(require('node:fs').readFileSync('apps-script/Metrics.gs', 'utf8'), local);
+  const fields = {daily_activity:[{day:'2024-02-29', steps:0}], daily_readiness:[], daily_sleep:[], sleep:[]};
+  const tag = {day:'2024-02-29', text:'cycle'};
+  const repeated = {start_day:tag.day, end_day:'2024-03-02', repeats:true};
+  const tagged = {...fields, tag:[tag, tag], enhanced_tag:[repeated]};
+  assert.deepEqual(local.normalizeOura_(tagged), local.normalizeOura_(fields));
+});
